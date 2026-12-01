@@ -169,6 +169,7 @@ table.rp tr.det:nth-child(even) td{background:var(--cd)}
 <div class="row">Column <select class="dsr" id="vc"></select> Value <select id="vv"></select> Search <input type="text" id="vq" placeholder="type anything"><button id="vb">Filter</button><button id="dl2">⬇ Download</button></div>
 <div id="vm" class="mu"></div><div class="sc"><table id="vt"></table></div></div></section>
 <section id="p8"></section><section id="p9"></section>
+<section id="p10"></section>
 </main>
 <script src="fflate.min.js"></script><script src="core.js"></script>
 <script>
@@ -805,6 +806,7 @@ const css=document.createElement('style');css.textContent=`
 .mnc{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.mnc span{padding:5px 12px;border-radius:999px;color:#fff;font-weight:700;font-size:12.5px}
 #mnin{font-size:20px;padding:12px 14px;flex:1;min-width:220px}
 .mnsb{border-radius:14px;padding:12px 14px;margin:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#fff}.mnsb b{font-size:15px}.mnsb .x{flex:1;min-width:200px;font-size:13px}.mnsb button{background:#fff;color:#111;border:0}.mnst{display:inline-block;padding:2px 10px;border-radius:999px;color:#fff;font-weight:700;font-size:12px}
+#rtp .rtg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:8px 0}#rtp .rtg div{background:var(--cd2);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;word-break:break-word}#rtp .rtg b{display:block;font-size:11px;opacity:.7;font-weight:600}#rtp #rt_q{font-size:20px;padding:12px 14px;flex:1;min-width:220px}#rtp .rtf input{font-size:20px;padding:10px;width:150px}#rtp .rtf input#rt_rem{width:min(420px,100%)}#rtp .rtpick{cursor:pointer}
 #mnwt .mnsb{background:#0f766e}#mnwt input,#mnwt select{padding:8px 10px;border-radius:8px;border:0;font-size:18px;width:120px}#mnwt select{width:70px}
 .mnt .mnb{white-space:normal;display:inline-block}.mnt td,.mnt th{padding:5px 8px;border-bottom:1px solid var(--bd);text-align:left;font-size:12.5px}.mnt{border-collapse:collapse;width:100%}
 @media(max-width:760px){header{position:static}nav{flex-wrap:wrap;overflow:visible}nav button{flex:1 1 46%;padding:8px 10px}.navnote{display:none}}
@@ -952,8 +954,8 @@ let audio;function audioOn(){try{audio=audio||new (window.AudioContext||window.w
 ['click','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,audioOn,{passive:true}));
 function tone(f,t0,d,type){const o=audio.createOscillator(),g=audio.createGain();o.type=type||'square';o.frequency.value=f;o.connect(g);g.connect(audio.destination);const T=audio.currentTime+t0;g.gain.setValueAtTime(.0001,T);g.gain.exponentialRampToValueAtTime(.7,T+.01);g.gain.setValueAtTime(.7,T+d-.02);g.gain.exponentialRampToValueAtTime(.0001,T+d);o.start(T);o.stop(T+d+.02)}
 function beep(p){try{audioOn();if(p==='ship'){tone(1200,0,.18)}else if(p==='na'||p==='dup'||p==='shp'){tone(600,0,.2);tone(600,.3,.2)}else{tone(300,0,.35);tone(300,.45,.35);tone(300,.9,.35)}}catch(e){}try{navigator.vibrate&&navigator.vibrate(p==='ship'?80:[200,80,200,80,200])}catch(e){}}
-const VOICE={hi:{ref:'रिफंड ऑर्डर. पैकेट मत भेजो.',unp:'अनपेड ऑर्डर. पैकेट मत भेजो.',df:'डी एफ ऑर्डर. पैकेट मत भेजो.',na:'डी एस आर में नहीं है. पैकेट को अलग रखो.',shp:'यह पहले ही शिप हो चुका है.',dup:'पहले से स्कैन हो चुका है.',chk:'कोई नियम नहीं मिला. पैकेट को अलग रखकर जाँच करो.',nosess:'स्कैनिंग चालू नहीं है. यह स्कैन सेव नहीं हुआ.',nodsr:'डी एस आर लोड नहीं है. यह स्कैन सेव नहीं हुआ.',weight:'पहले वज़न डालो.'},
- en:{ref:'Refunded order. Do not ship.',unp:'Unpaid order. Do not ship.',df:'D F order. Do not ship.',na:'Not in the D S R. Keep this packet aside.',shp:'Already shipped.',dup:'Already scanned.',chk:'No rule matched. Keep this packet aside and check.',nosess:'Scanning is not active. This scan was not saved.',nodsr:'D S R is not loaded. This scan was not saved.',weight:'Enter the weight first.'}};
+const VOICE={hi:{ref:'रिफंड ऑर्डर. पैकेट मत भेजो.',unp:'अनपेड ऑर्डर. पैकेट मत भेजो.',df:'डी एफ ऑर्डर. पैकेट मत भेजो.',na:'डी एस आर में नहीं है. पैकेट को अलग रखो.',shp:'यह पहले ही शिप हो चुका है.',dup:'पहले से स्कैन हो चुका है.',chk:'कोई नियम नहीं मिला. पैकेट को अलग रखकर जाँच करो.',nosess:'स्कैनिंग चालू नहीं है. यह स्कैन सेव नहीं हुआ.',nodsr:'डी एस आर लोड नहीं है. यह स्कैन सेव नहीं हुआ.',weight:'पहले वज़न डालो.',rtonf:'डी एस आर में नहीं मिला.'},
+ en:{ref:'Refunded order. Do not ship.',unp:'Unpaid order. Do not ship.',df:'D F order. Do not ship.',na:'Not in the D S R. Keep this packet aside.',shp:'Already shipped.',dup:'Already scanned.',chk:'No rule matched. Keep this packet aside and check.',nosess:'Scanning is not active. This scan was not saved.',nodsr:'D S R is not loaded. This scan was not saved.',weight:'Enter the weight first.',rtonf:'Not found in the D S R.'}};
 function say(pop,force){if(pop==='ship'||!('speechSynthesis' in window)||(!force&&!$('#mn_voice').checked))return;const lang=$('#mn_vlang').value==='en'?'en':'hi';let txt=VOICE[lang][pop];if(!txt)return;
   try{speechSynthesis.cancel();const vs=speechSynthesis.getVoices()||[],u=new SpeechSynthesisUtterance(txt);let v=vs.find(x=>String(x.lang).toLowerCase().startsWith(lang));
     if(!v&&lang==='hi'){const ev=vs.find(x=>String(x.lang).toLowerCase().startsWith('en'));if(ev){v=ev;txt=VOICE.en[pop];u.text=txt}}
@@ -1233,6 +1235,119 @@ $('#mnmf').onclick=async()=>{const ps=pickSes();let groups=[];
   const files={};for(const b of built){let n=mfName(b.f,b.sub,b.names),i=1;while(files[n])n=n.replace(/\.xlsx$/,'').replace(/_\d+$/,'')+'_'+(++i)+'.xlsx';files[n]=new Uint8Array(await mfBuild(b.f,b.L,b.sub).arrayBuffer())}
   save(new Blob([fflate.zipSync(files,{level:1})],{type:'application/zip'}),`Manifests_${built.length}_groups_${dstamp()}.zip`)};
 
+/* ---------- RTO / Returns (tab 10) ---------- */
+$('#p10').id='p10';$('#p10').innerHTML=`<div id="rtp">
+<div class="card"><h3>↩️ RTO / Returns entry</h3>
+<div class="mu hint">Scan or type the AWB / Order Serial / Marketplace Order ID of the returned packet. The details come from the DSR; you only fill Non-saleable and Remark. Saleable = Product Quantity (DSR), Bucket = Process By, Account Name = Username.</div>
+<div class="row"><label class="fld"><span>Your name</span><input type="text" id="rt_user" placeholder="Your name" autocomplete="off"></label></div>
+<div class="row"><input type="text" id="rt_q" placeholder="Scan / type AWB, Order Serial or Marketplace Order ID" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="rt_go">Find</button><button class="g" id="rt_cam">📷 Camera scan</button></div>
+<video id="rt_vid" playsinline muted style="display:none;width:100%;max-width:420px;border-radius:12px"></video><div class="mu" id="rt_cm"></div>
+<div id="rt_res"></div>
+<details><summary class="mu">⚙ DSR columns used (selected automatically)</summary><div class="grid5" id="rt_cols"></div></details></div>
+<div class="card"><h3>📊 RTO report</h3>
+<div class="row"><button class="g" data-rq="today">Today</button><button class="g" data-rq="yest">Yesterday</button><button class="g" data-rq="tw">This week</button><button class="g" data-rq="lw">Last week</button><button class="g" data-rq="tm">This month</button><button class="g" data-rq="lm">Last month</button><button class="g" data-rq="all">All</button></div>
+<div class="grid5"><label class="fld"><span>From date</span><input type="date" id="rf_from"></label><label class="fld"><span>To date</span><input type="date" id="rf_to"></label><label class="fld"><span>User</span><select id="rf_u"></select></label><label class="fld"><span>Remark</span><select id="rf_rem"></select></label><label class="fld"><span>Bucket</span><select id="rf_b"></select></label><label class="fld"><span>Search</span><input type="text" id="rf_q" placeholder="AWB / order / product / SKU / remark" autocomplete="off"></label><label class="fld"><span>Summary by</span><select id="rf_g"><option value="d">Day</option><option value="w">Week</option><option value="m">Month</option></select></label></div>
+<div class="mnc" id="rf_tot"></div>
+<div class="sc" style="max-height:34vh"><table class="mnt" id="rf_sum"></table></div>
+<h4 style="margin:10px 0 4px">Entries (latest first)</h4><div class="sc" style="max-height:50vh"><table class="mnt" id="rf_t"></table></div>
+<div class="row"><button class="big" id="rf_xl">⬇ Download Excel report</button><span class="mu" id="rf_st"></span></div></div></div>`;
+const RT={list:[],map:new Map(),chunks:new Set(),ix:null,cur:null,salT:false,sy:false,cam:null,camT:new Map()};
+const RCOLS=[['awb','AWB / Tracking Number',/^(tracking ?(number|no\.?|id)|awb( ?(no\.?|number))?|waybill( ?(no\.?|number))?)$/i],['os','Order Serial',/^order ?serial$/i],['mpo','Marketplace Order ID',/^market ?place order ?id$/i],['bucket','Bucket (Process By)',/^process ?by$/i],['qty','Product Quantity',/^product ?quantity$/i],['acc','Account Name (Username)',/^user ?name$/i],['prod','Product Name',/^product ?name$/i],['sku','SKU',/^sku$/i],['cour','Courier / Transporter',/^(transporter ?name|courier( ?name)?)$/i],['ord','Order Date',/^order ?date$/i],['fr','Final Remark',/^final ?remark$/i],['amt','Total Amount',/^total ?amount$/i]];
+$('#rt_cols').innerHTML=RCOLS.map(([k,l])=>`<label class="fld"><span>${l}</span><select id="rc_${k}" class="rcs"></select></label>`).join('');
+const rcol=k=>{const e=$('#rc_'+k);return e?+e.value:-1};
+function rtFillCols(){if(!S.d)return;const sig=S.d.H.length+'|'+S.d.H.slice(0,3).join();if(RT.colSig===sig)return;RT.colSig=sig;const sv=LS.g('rto_cols',{}),nz=h=>String(h).replace(/\s+/g,' ').trim();
+  RCOLS.forEach(([k,l,rx])=>{const e=$('#rc_'+k),cur=e.value;e.innerHTML='<option value="-1">— none —</option>'+S.d.H.map((h,i)=>`<option value="${i}">${esc(nz(h))}</option>`).join('');
+    let v=sv[k]!=null&&S.d.H[sv[k]]!=null?sv[k]:S.d.H.findIndex(h=>rx.test(nz(h)));e.value=String(v>=0?v:-1);e.onchange=()=>{const o=LS.g('rto_cols',{});o[k]=+e.value;LS.s('rto_cols',o);RT.ix=null}})}
+/* DSR lookup: AWB, Order Serial or Marketplace Order ID */
+function rtIndex(){if(!S.d)return null;if(RT.ix&&RT.ix.d===S.d&&RT.ix.n===S.d.rows.length)return RT.ix;const m={awb:new Map(),os:new Map(),mpo:new Map()};
+  ['awb','os','mpo'].forEach(k=>{const c=rcol(k);if(c<0)return;S.d.rows.forEach((r,i)=>{const v=nm(r[c]);if(!v||v==='0')return;let a=m[k].get(v);if(!a)m[k].set(v,a=[]);a.push(i)})});return RT.ix={d:S.d,n:S.d.rows.length,m}}
+function rtFind(q){const n=nm(q);if(!n)return[];const get=()=>{const ix=rtIndex();if(!ix)return[];const s=new Set();['awb','os','mpo'].forEach(k=>(ix.m[k].get(n)||[]).forEach(i=>s.add(i)));return[...s]};let r=get();if(!r.length){RT.ix=null;r=get()}return r}
+const rtLine=(l,v)=>`<div><b>${l}</b>${esc(v==null||v===''?'—':v)}</div>`;
+function rtGo(){const q=$('#rt_q').value.trim();if(!q)return;if(!S.d){$('#rt_res').innerHTML=box('#dc2626','DSR is not loaded','Wait a moment (it loads from the cloud by itself) or press ☁ Load DSR at the top.');return}
+  rtFillCols();const rows=rtFind(q);RT.last=q;
+  if(!rows.length){$('#rt_res').innerHTML=box('#dc2626','Not found in the DSR','Nothing matches "'+esc(q)+'" (checked AWB, Order Serial and Marketplace Order ID).');RT.cur=null;beep('na');say('rtonf');return}
+  if(rows.length>1){$('#rt_res').innerHTML=`<div class="mu">${rows.length} DSR rows match. Tap the one you are entering:</div><div class="sc"><table class="mnt"><tr><th>Order Serial</th><th>AWB</th><th>Product</th><th>Qty</th><th>Account</th><th>Entered?</th></tr>${rows.slice(0,50).map(i=>{const r=S.d.rows[i],g=k=>{const v=rcol(k)>=0?tx(r[rcol(k)]):'';return v==='0'&&k!=='qty'?'':v},ex=RT.list.find(x=>x.os&&x.os===g('os'));return`<tr class="rtpick" data-ri="${i}"><td>${esc(g('os'))}</td><td>${esc(g('awb'))}</td><td>${esc(g('prod').slice(0,40))}</td><td>${esc(g('qty'))}</td><td>${esc(g('acc'))}</td><td>${ex?'✔ '+esc(ex.d):''}</td></tr>`}).join('')}</table></div>`;RT.cur=null;beep('ship');return}
+  rtPick(rows[0])}
+const rtDate=v=>{const t=String(v).trim(),n=parseFloat(t);if(/^\d+(\.\d+)?$/.test(t)&&n>20000&&n<80000){const d=new Date(Math.round((n-25569)*864e5));return String(d.getUTCDate()).padStart(2,'0')+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+d.getUTCFullYear()}return v};
+function rtPick(ri){const r=S.d.rows[ri],g=k=>{const v=rcol(k)>=0?tx(r[rcol(k)]):'';return v==='0'?'':v};
+  const e={awb:g('awb'),os:g('os'),mpo:g('mpo'),bucket:g('bucket'),qty:parseFloat(rcol('qty')>=0?tx(r[rcol('qty')]):'')||0,acc:g('acc'),prod:g('prod'),sku:g('sku'),cour:g('cour'),ord:rtDate(g('ord')),fr:g('fr'),amt:g('amt')};
+  const ex=RT.list.find(x=>x.os&&e.os&&x.os===e.os)||RT.list.find(x=>!e.os&&x.awb&&x.awb===e.awb);beep('ship');rtForm(e,ex)}
+function rtForm(e,ex){RT.cur={e,ex};RT.salT=false;const sal=ex?ex.sal:e.qty,non=ex?ex.non:0;
+  $('#rt_res').innerHTML=`${ex?box('#d97706','Already entered','Entered by '+esc(ex.u)+' on '+esc(ex.d)+' ('+esc(fmtT(ex.t).slice(11,16))+'). Saving now will UPDATE that entry.'):''}
+  <div class="rtg">${rtLine('Account Name (Username)',e.acc)}${rtLine('Bucket (Process By)',e.bucket)}${rtLine('Order Serial',e.os)}${rtLine('Marketplace Order ID',e.mpo)}${rtLine('AWB',e.awb)}${rtLine('Product Name',e.prod)}${rtLine('SKU',e.sku)}${rtLine('Product Quantity (DSR)',e.qty)}${rtLine('Courier',e.cour)}${rtLine('Order Date',e.ord)}${rtLine('DSR Final Remark',e.fr)}${rtLine('Total Amount',e.amt)}</div>
+  <div class="row rtf"><label class="fld"><span>Saleable</span><input type="number" id="rt_sal" min="0" step="any" value="${sal}"></label><label class="fld"><span>Non-saleable</span><input type="number" id="rt_non" min="0" step="any" value="${non}"></label><label class="fld"><span>Remark</span><input type="text" id="rt_rem" list="rt_rl" value="${esc(ex?ex.rem||'':'')}" placeholder="e.g. damaged, wrong item, opened"></label></div>
+  <datalist id="rt_rl">${[...new Set(RT.list.map(x=>String(x.rem||'').trim()).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+  <div class="mu" id="rt_hint"></div><div class="row"><button class="big" id="rt_save">💾 Save RTO entry</button><button class="g" id="rt_x">Cancel</button></div>`;
+  const hint=()=>{const sa=parseFloat($('#rt_sal').value)||0,no=parseFloat($('#rt_non').value)||0;$('#rt_hint').textContent='Saleable + Non-saleable = '+(sa+no)+(e.qty?' (DSR quantity '+e.qty+')':'')+((e.qty&&sa+no!==e.qty)?'  ⚠ does not match the DSR quantity':'')};
+  $('#rt_non').oninput=()=>{if(!RT.salT){const n=parseFloat($('#rt_non').value)||0;$('#rt_sal').value=Math.max(0,e.qty-n)}hint()};$('#rt_sal').oninput=()=>{RT.salT=true;hint()};hint();
+  $('#rt_save').onclick=rtSave;$('#rt_x').onclick=()=>{RT.cur=null;$('#rt_res').innerHTML='';$('#rt_q').value='';$('#rt_q').focus()};
+  $('#rt_res').scrollIntoView({block:'nearest'});setTimeout(()=>$('#rt_non').focus(),60)}
+function rtSave(){const c=RT.cur;if(!c)return;const u=$('#rt_user').value.trim();if(!u)return alert('Enter your name first');LS.s('mn_user',u);
+  const sal=parseFloat($('#rt_sal').value),non=parseFloat($('#rt_non').value||'0'),rem=($('#rt_rem').value||'').trim();if(!(sal>=0)||!(non>=0))return alert('Saleable and Non-saleable must be numbers (0 or more)');
+  const now=new Date().toISOString();let e;if(c.ex){e=Object.assign(c.ex,{sal,non,rem,v:Date.now(),sy:0,eu:u})}else{e=Object.assign({id:'E'+rid(),t:now,d:dateOf(now),u,sal,non,rem,v:Date.now(),sy:0},c.e);RT.list.push(e);RT.map.set(e.id,e)}
+  rtPersist();rtPushSoon();beep('ship');$('#rt_res').innerHTML=box('#16a34a','Saved','').replace('⚠','✔')+'';RT.cur=null;$('#rt_q').value='';rtRender();setTimeout(()=>{$('#rt_res').innerHTML='';$('#rt_q').focus()},1200)}
+$('#rt_go').onclick=rtGo;$('#rt_q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();rtGo()}});
+$('#rt_res').onclick=e=>{const tr=e.target.closest('tr[data-ri]');if(tr)rtPick(+tr.dataset.ri)};
+$('#rt_user').value=LS.g('mn_user','');$('#rt_user').oninput=()=>LS.s('mn_user',$('#rt_user').value.trim());
+/* camera for the returned packet */
+$('#rt_cam').onclick=async()=>{if(RT.cam)return rtCamStop();
+  if(!('BarcodeDetector' in window)){$('#rt_cm').innerHTML='<span class="er">This browser cannot scan barcodes with the camera (use Chrome on Android, or a scanner, or type the number).</span>';return}
+  try{let fm=['code_128','code_39','code_93','codabar','ean_13','ean_8','itf','upc_a','upc_e','qr_code','data_matrix'];try{const sup=await BarcodeDetector.getSupportedFormats();fm=fm.filter(x=>sup.includes(x))}catch(e){}
+    const stm=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}),v=$('#rt_vid');v.srcObject=stm;v.style.display='block';await v.play();const det=new BarcodeDetector({formats:fm});let busy=false;
+    RT.cam={st:stm,iv:setInterval(async()=>{if(busy)return;busy=true;try{const r=await det.detect(v),now=Date.now();for(const x of r){const val=x.rawValue;if(!val)continue;const ck=nm(val),same=now-(RT.camT.get(ck)||0)<6000;RT.camT.set(ck,now);if(!same){RT.camT.set(ck,Date.now());$('#rt_q').value=val;rtCamStop();rtGo();break}}}catch(e){}busy=false},250)};
+    $('#rt_cam').textContent='⏹ Stop camera';$('#rt_cm').textContent='Point the camera at the barcode of the returned packet.'}
+  catch(e){$('#rt_cm').innerHTML='<span class="er">Camera could not start: '+esc(e.message||e)+'</span>'}};
+function rtCamStop(){if(!RT.cam)return;clearInterval(RT.cam.iv);RT.cam.st.getTracks().forEach(t=>t.stop());RT.cam=null;$('#rt_vid').style.display='none';$('#rt_cam').textContent='📷 Camera scan';$('#rt_cm').textContent=''}
+/* storage + cloud sync (api/rto.js) */
+let rtPt=0;function rtPersist(){clearTimeout(rtPt);rtPt=setTimeout(()=>DB.set('rto:data',{list:RT.list,chunks:[...RT.chunks]}).catch(()=>{}),500)}
+async function rtRestore(){try{const v=await DB.get('rto:data');if(v&&!RT.list.length){RT.list=v.list||[];RT.chunks=new Set(v.chunks||[]);RT.map=new Map(RT.list.map(e=>[e.id,e]));rtRender()}}catch(e){}}
+async function rapi(op,body){const r=await fetch('/api/rto',{method:'POST',headers:{'Content-Type':'application/json','x-dsr-key':key(),'x-admin-key':ADM(),'x-admin-user':encodeURIComponent(ADU())},body:JSON.stringify({op,...(body||{})})});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j}
+const rtSt=h=>{const e=$('#rf_st');if(e)e.innerHTML=h};
+function rtPushSoon(){if(!key())return;clearTimeout(RT.pt);RT.pt=setTimeout(()=>rtPush().catch(e=>rtSt('❌ '+esc(e.message))),1500)}
+async function rtPush(){if(!key()||RT.sy)return;RT.sy=true;try{const un=RT.list.filter(e=>e.sy!==1);for(const d of [...new Set(un.map(e=>e.d))]){const a=un.filter(e=>e.d===d);for(let i=0;i<a.length;i+=50){const part=a.slice(i,i+50),id=d+'_'+rid();await rapi('add',{id,data:JSON.stringify(part.map(e=>({...e,sy:undefined})))});RT.chunks.add(id);part.forEach(e=>e.sy=1)}}if(un.length){rtPersist();rtSt('☁ Synced '+new Date().toLocaleTimeString())}}finally{RT.sy=false}}
+async function rtPull(){if(!key())return 0;const ids=(await rapi('idx')).ids||[];let ch=0;
+  for(const id of ids){if(RT.chunks.has(id))continue;const arr=JSON.parse((await rapi('get',{id})).data);RT.chunks.add(id);ch++;
+    for(const x of arr){if(x.del){RT.list=RT.list.filter(e=>e.id!==x.id);RT.map.delete(x.id);continue}const l=RT.map.get(x.id);if(!l){x.sy=1;RT.list.push(x);RT.map.set(x.id,x)}else if((x.v||0)>(l.v||0))Object.assign(l,x,{sy:1})}}
+  if(ch){rtPersist();rtRender()}return ch}
+async function rtSync(){try{await rtPull();await rtPush()}catch(e){rtSt('❌ '+esc(e.message))}}
+/* report */
+const addD=(d,n)=>{const t=new Date(d+'T12:00:00');t.setDate(t.getDate()+n);return dateOf(t.toISOString())};
+const isoWk=d=>{const t=new Date(d+'T12:00:00'),u=new Date(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())),dn=u.getUTCDay()||7;u.setUTCDate(u.getUTCDate()+4-dn);const y0=new Date(Date.UTC(u.getUTCFullYear(),0,1));return u.getUTCFullYear()+'-W'+String(Math.ceil(((u-y0)/864e5+1)/7)).padStart(2,'0')};
+const gKey=(e,g)=>g==='d'?e.d:g==='w'?isoWk(e.d):e.d.slice(0,7);
+function rtRange(q){const t=todayS(),dow=(new Date(t+'T12:00:00').getDay()+6)%7,mon=addD(t,-dow);let f='',to='';
+  if(q==='today')f=to=t;else if(q==='yest')f=to=addD(t,-1);else if(q==='tw'){f=mon;to=addD(mon,6)}else if(q==='lw'){f=addD(mon,-7);to=addD(mon,-1)}
+  else if(q==='tm'){f=t.slice(0,8)+'01';const n=new Date(+t.slice(0,4),+t.slice(5,7),0);to=t.slice(0,8)+String(n.getDate()).padStart(2,'0')}
+  else if(q==='lm'){const y=+t.slice(0,4),m=+t.slice(5,7)-1,a=new Date(y,m-1,1),b=new Date(y,m,0),p=n=>String(n).padStart(2,'0');f=a.getFullYear()+'-'+p(a.getMonth()+1)+'-01';to=b.getFullYear()+'-'+p(b.getMonth()+1)+'-'+p(b.getDate())}
+  $('#rf_from').value=f;$('#rf_to').value=to;rtRender()}
+document.querySelectorAll('#rtp button[data-rq]').forEach(b=>b.onclick=()=>rtRange(b.dataset.rq));
+function rtFiltered(){const f={from:$('#rf_from').value,to:$('#rf_to').value,u:$('#rf_u').value||'*',rem:$('#rf_rem').value||'*',b:$('#rf_b').value||'*',q:nm($('#rf_q').value||'')};
+  return RT.list.filter(e=>(!f.from||e.d>=f.from)&&(!f.to||e.d<=f.to)&&(f.u==='*'||sameU(e.u,f.u))&&(f.rem==='*'||String(e.rem||'').trim().toLowerCase()===f.rem)&&(f.b==='*'||e.bucket===f.b)&&(!f.q||[e.awb,e.os,e.mpo,e.prod,e.sku,e.rem,e.acc].some(v=>nm(v).includes(f.q)))).sort((a,b)=>a.t<b.t?1:a.t>b.t?-1:0)}
+const sumBy=(L,fn)=>{const m=new Map();L.forEach(e=>{const k=fn(e)||'(blank)';let o=m.get(k);if(!o)m.set(k,o={n:0,s:0,x:0});o.n++;o.s+=+e.sal||0;o.x+=+e.non||0});return[...m.entries()].sort((a,b)=>a[0]<b[0]?-1:1)};
+let rtFh='';
+function rtRender(){const sel=(id,all,vals,lc)=>{const e=$('#'+id),p=e.value||'*';e.innerHTML=`<option value="*">${all}</option>`+vals.map(v=>`<option value="${esc(lc?v.toLowerCase():v)}">${esc(v)}</option>`).join('');e.value=[...e.options].some(o=>o.value===p)?p:'*'};
+  const uq=[...new Map(RT.list.map(e=>[e.u.toLowerCase(),e.u])).values()].sort(),rq=[...new Map(RT.list.filter(e=>e.rem).map(e=>[String(e.rem).trim().toLowerCase(),String(e.rem).trim()])).values()].sort(),bq=[...new Set(RT.list.map(e=>e.bucket).filter(Boolean))].sort(),h=JSON.stringify([uq,rq,bq]);
+  if(h!==rtFh){rtFh=h;sel('rf_u','All users',uq);sel('rf_rem','All remarks',rq,true);sel('rf_b','All buckets',bq)}
+  const L=rtFiltered(),g=$('#rf_g').value,sa=L.reduce((a,e)=>a+(+e.sal||0),0),no=L.reduce((a,e)=>a+(+e.non||0),0);
+  $('#rf_tot').innerHTML=`<span style="background:#475569">Entries: ${L.length}</span><span style="background:#16a34a">Saleable: ${sa}</span><span style="background:#dc2626">Non-saleable: ${no}</span>`;
+  $('#rf_sum').innerHTML=`<tr><th>${g==='d'?'Day':g==='w'?'Week':'Month'}</th><th>Entries</th><th>Saleable</th><th>Non-saleable</th></tr>`+sumBy(L,e=>gKey(e,g)).slice(-60).reverse().map(([k,o])=>`<tr><td>${esc(k)}</td><td>${o.n}</td><td>${o.s}</td><td>${o.x}</td></tr>`).join('');
+  const adm=!!ADM(),me2=($('#rt_user').value||'').trim();
+  $('#rf_t').innerHTML='<tr><th>Date</th><th>Time</th><th>AWB</th><th>Order Serial</th><th>Bucket</th><th>Saleable</th><th>Non-saleable</th><th>Remark</th><th>Account</th><th>By</th><th></th></tr>'+L.slice(0,300).map(e=>`<tr><td>${e.d}</td><td>${esc(fmtT(e.t).slice(11,16))}</td><td>${esc(e.awb)}</td><td>${esc(e.os)}</td><td>${esc(e.bucket)}</td><td>${e.sal}</td><td>${e.non}</td><td>${esc(e.rem||'')}</td><td>${esc(e.acc)}</td><td>${esc(e.u)}</td><td>${(adm||sameU(e.u,me2))?`<button class="g" data-ed="${e.id}" title="Edit">✎</button>`:''}${adm?`<button class="g" data-dl="${e.id}" title="Delete (admin)">✕</button>`:''}</td></tr>`).join('')}
+['rf_from','rf_to','rf_u','rf_rem','rf_b','rf_g'].forEach(i=>$('#'+i).onchange=rtRender);$('#rf_q').oninput=rtRender;
+$('#rf_t').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ed){const x=RT.map.get(b.dataset.ed);if(!x)return;const{awb,os,mpo,bucket,qty,acc,prod,sku,cour,ord,fr,amt}=x;rtForm({awb,os,mpo,bucket,qty,acc,prod,sku,cour,ord,fr,amt},x);window.scrollTo({top:0,behavior:'smooth'})}
+  else if(b.dataset.dl){if(!ADM())return alert('Only the admin can delete entries.');const x=RT.map.get(b.dataset.dl);if(!x||!confirm('Delete this RTO entry ('+(x.os||x.awb)+') on all devices?'))return;
+    RT.list=RT.list.filter(r=>r.id!==x.id);RT.map.delete(x.id);rtPersist();rtRender();if(key()){try{const id=x.d+'_'+rid();await rapi('add',{id,data:JSON.stringify([{del:1,id:x.id}])});RT.chunks.add(id);rtSt('🗑 Deleted')}catch(err){rtSt('❌ '+esc(err.message))}}}};
+$('#rf_xl').onclick=()=>{const L=rtFiltered();if(!L.length)return alert('No entries for the selected filters');const g=$('#rf_g').value,f=$('#rf_from').value,t=$('#rf_to').value;
+  const head=['Date','Time','AWB','Order Serial','Marketplace Order ID','Bucket','Saleable','Non-saleable','Remark','Account Name','Product Name','SKU','Qty (DSR)','Courier','Entered By'];
+  const det=simpleSheet('RTO Report',head,L,e=>[e.d,fmtT(e.t).slice(11,19),e.awb,e.os,e.mpo,e.bucket,e.sal,e.non,e.rem||'',e.acc,e.prod,e.sku,e.qty,e.cour,e.u]);
+  const fd=[f||t?('Dates: '+(f||'…')+' to '+(t||'…')):'All dates',$('#rf_u').value!=='*'?'User: '+$('#rf_u').value:'',$('#rf_rem').value!=='*'?'Remark: '+$('#rf_rem').value:'',$('#rf_b').value!=='*'?'Bucket: '+$('#rf_b').value:'',$('#rf_q').value?'Search: '+$('#rf_q').value:''].filter(Boolean).join(' · ');
+  const R=[{ht:30,c:[['RTO Report Summary',SX.title]]},{c:[['Filters',SX.lab],[fd,SX.val]]},{c:[['Downloaded',SX.lab],[fmtT(new Date().toISOString()),SX.val]]},{c:[['Entries',SX.lab],[L.length,SX.val]]},{c:[['Saleable (total)',SX.lab],[L.reduce((a,e)=>a+(+e.sal||0),0),SX.val]]},{c:[['Non-saleable (total)',SX.lab],[L.reduce((a,e)=>a+(+e.non||0),0),SX.val]]}];
+  const tbl=(ti,pairs)=>{R.push({c:[]},{ht:24,c:[[ti,SX.dh],['Entries',SX.dh],['Saleable',SX.dh],['Non-saleable',SX.dh]]});pairs.forEach(([k,o])=>R.push({c:[[k,SX.bd],[o.n,SX.bd],[o.s,SX.bd],[o.x,SX.bd]]}))};
+  tbl(g==='d'?'Day':g==='w'?'Week':'Month',sumBy(L,e=>gKey(e,g)));tbl('User',sumBy(L,e=>e.u));tbl('Remark',sumBy(L,e=>String(e.rem||'').trim()));tbl('Bucket',sumBy(L,e=>e.bucket));
+  save(bookBlob([det,{name:'Summary',widths:['34','14','14','16'],rows:R,merges:['A1:D1']}]),'RTO_Report_'+(f||'all')+'_to_'+(t||'all')+'.xlsx')};
+function rtoOpen(){rtFillCols();rtRender();if(key())rtSync();setTimeout(()=>$('#rt_q').focus(),60)}
+{const nb10=document.createElement('button');nb10.innerHTML='<span class="n">10</span><span class="t">↩️ RTO / Returns</span>';nb10.dataset.n=10;nb10.onclick=()=>{show(10);rtoOpen()};$('#nav').append(nb10)}
+rtRestore();setInterval(()=>{if(!document.hidden&&$('#p10').offsetParent){rtFillCols();if(key())rtSync()}},15000);
 /* ---------- open / init ---------- */
 function autoDsr(){if(S.d||!key()||MN.autoTried)return;MN.autoTried=1;const b=$('#cld');if(b){st('⏳ Loading DSR from cloud…');b.click()}}
 setTimeout(autoDsr,3000);

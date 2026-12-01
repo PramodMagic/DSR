@@ -134,3 +134,6 @@ Last Mile: the courier dropdown id is now t3cou (it clashed with the step C "ove
 
 ## v36
 A repeated read of the same AWB keeps the 5-second ignore window open (a parcel held under a scanner counts once). Admin: "Remove accidental repeat reads" (chain rule, 10 s) and "Remove ALL re-scans of the selected date". Headings/legend explain Scans vs Re-scans.
+
+## v37 · RTO / Returns (new tab 10, mobile friendly)
+Scan / type AWB, Order Serial or Marketplace Order ID -> matched in the DSR -> details shown (no photo) -> user fills Non-saleable + Remark (Saleable = Product Quantity, Bucket = Process By, Account Name = Username; no Claim for RTO) -> saved, synced to the computer (api/rto.js, same env vars), Excel report with Day / Week / Month / User / Remark / Bucket filters + Summary sheet. Deleting an entry is admin-only.
