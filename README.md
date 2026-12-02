@@ -140,3 +140,6 @@ Scan / type AWB, Order Serial or Marketplace Order ID -> matched in the DSR -> d
 
 ## v38 · RTO / Returns redesigned from RTO_Format.png
 Return processing card (SKU, Order, Bucket, Status, Ordered / Received / Remaining, Saleable / Non-saleable / Damage, Remark, Account Name, no Claim, no photo), beeps, instant next scan, scanning sessions (Pause / Resume / Complete / Round 2), partial returns with Already scanned warning, each user sees only his own data and the admin sees everyone, main report + user-wise ZIP.
+
+## v39 · RTO: merged orders
+One scan opens the whole order (all DSR rows with the same Marketplace Order ID: split parcels + multi-SKU merged), shows order qty and every SKU (Ordered / Received / Remaining), and the user enters Received, then Saleable / Non-saleable / Damage per SKU (Saleable + Non-saleable + Damage must equal Received). Entries are stored per SKU line; reports show Ordered and Received.

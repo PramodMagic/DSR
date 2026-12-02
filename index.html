@@ -811,6 +811,7 @@ const css=document.createElement('style');css.textContent=`
 #rtp .rt3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}#rtp .rt3 label,#rtp .rtl{font-size:11px;font-weight:700;opacity:.7;letter-spacing:.04em;display:block;margin:10px 0 4px}#rtp .rt3 label{margin:0 0 4px}
 #rtp .rt3 input,#rtp #rt_rem,#rtp #rt_acc{width:100%;box-sizing:border-box;font-size:18px;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--cd2);color:var(--tx);font-family:inherit}#rtp #rt_rem{min-height:70px}
 #rtp .rtw{background:#fefce8;border:1px solid #fde68a;color:#92400e;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:13px}#rtp .rtr{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:10px 12px;margin:8px 0;font-size:14px;font-weight:600}
+#rtp .rt4{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}@media(min-width:640px){#rtp .rt4{grid-template-columns:repeat(4,1fr)}}#rtp .rt4 label{font-size:11px;font-weight:700;opacity:.7;letter-spacing:.04em;display:block;margin:0 0 4px}#rtp .rt4 input{width:100%;box-sizing:border-box;font-size:18px;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--cd2);color:var(--tx)}
 #mnwt .mnsb{background:#0f766e}#mnwt input,#mnwt select{padding:8px 10px;border-radius:8px;border:0;font-size:18px;width:120px}#mnwt select{width:70px}
 .mnt .mnb{white-space:normal;display:inline-block}.mnt td,.mnt th{padding:5px 8px;border-bottom:1px solid var(--bd);text-align:left;font-size:12.5px}.mnt{border-collapse:collapse;width:100%}
 @media(max-width:760px){header{position:static}nav{flex-wrap:wrap;overflow:visible}nav button{flex:1 1 46%;padding:8px 10px}.navnote{display:none}}
@@ -1273,7 +1274,7 @@ function rtIndex(){if(!S.d)return null;if(RT.ix&&RT.ix.d===S.d&&RT.ix.n===S.d.ro
   ['awb','os','mpo'].forEach(k=>{const c=rcol(k);if(c<0)return;S.d.rows.forEach((r,i)=>{const v=nm(r[c]);if(!v||v==='0')return;let a=m[k].get(v);if(!a)m[k].set(v,a=[]);a.push(i)})});return RT.ix={d:S.d,n:S.d.rows.length,m}}
 function rtFind(q){const n=nm(q);if(!n)return[];const get=()=>{const ix=rtIndex();if(!ix)return[];const s=new Set();['awb','os','mpo'].forEach(k=>(ix.m[k].get(n)||[]).forEach(i=>s.add(i)));return[...s]};let r=get();if(!r.length){RT.ix=null;r=get()}return r}
 const rtDate=v=>{const t=String(v).trim(),n=parseFloat(t);if(/^\d+(\.\d+)?$/.test(t)&&n>20000&&n<80000){const d=new Date(Math.round((n-25569)*864e5));return String(d.getUTCDate()).padStart(2,'0')+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+d.getUTCFullYear()}return v};
-const okey=e=>e.os||e.awb,rtN=v=>{const n=parseFloat(v);return isNaN(n)?0:n};
+const rtN=v=>{const n=parseFloat(v);return isNaN(n)?0:n},eOk=e=>e.ok||e.mpo||e.os||e.awb,eRcv=e=>e.rcv!=null?rtN(e.rcv):rtN(e.sal)+rtN(e.non)+rtN(e.dmg),skK=x=>nm(x.sku||x.prod||'');
 const stText=p=>({PR:'Refund',PD:'Paid',PU:'Unpaid'}[String(p).toUpperCase()]||p||'');
 /* sessions (one per scanner per day, Round 2.. after Complete) */
 const rtSid=(d,u,rd)=>'R'+hsh((d+'|'+u+'|'+(rd>1?'r'+rd:'')).toLowerCase());
@@ -1299,45 +1300,62 @@ function rtGo(){const q=$('#rt_q').value.trim();if(!q)return;
   if(!S.d){$('#rt_res').innerHTML=box('#dc2626','DSR is not loaded','Wait a moment (it loads from the cloud by itself) or press ☁ Load DSR at the top.');rtBeep('nf');say('nodsr');return}
   rtFillCols();const rows=rtFind(q);
   if(!rows.length){$('#rt_res').innerHTML=box('#dc2626','Not found in the DSR','Nothing matches "'+esc(q)+'" (checked AWB, Order Serial and Marketplace Order ID).');RT.cur=null;rtBeep('nf');say('rtonf');$('#rt_q').select();return}
-  if(rows.length>1){rtBeep('found');$('#rt_res').innerHTML=`<div class="mu">${rows.length} DSR rows match. Tap the one you are entering:</div><div class="sc"><table class="mnt"><tr><th>Order Serial</th><th>AWB</th><th>SKU</th><th>Product</th><th>Qty</th></tr>${rows.slice(0,50).map(i=>{const r=S.d.rows[i],g=k=>{const v=rcol(k)>=0?tx(r[rcol(k)]):'';return v==='0'&&k!=='qty'?'':v};return`<tr class="rtpick" data-ri="${i}"><td>${esc(g('os'))}</td><td>${esc(g('awb'))}</td><td>${esc(g('sku'))}</td><td>${esc(g('prod').slice(0,40))}</td><td>${esc(g('qty'))}</td></tr>`}).join('')}</table></div>`;RT.cur=null;return}
-  rtPick(rows[0])}
-function rtPick(ri){const r=S.d.rows[ri],g=k=>{const v=rcol(k)>=0?tx(r[rcol(k)]):'';return v==='0'?'':v};
-  const e={awb:g('awb'),os:g('os'),mpo:g('mpo'),bucket:g('bucket'),qty:rtN(rcol('qty')>=0?tx(r[rcol('qty')]):''),acc:g('acc'),prod:g('prod'),sku:g('sku'),cour:g('cour'),ord:rtDate(g('ord')),pay:g('pay'),st:stText(g('pay')),fr:g('fr')};
-  const prev=RT.list.filter(x=>okey(x)===okey(e)),rec=prev.reduce((a,x)=>a+rtN(x.sal)+rtN(x.non)+rtN(x.dmg),0),rem=e.qty-rec;
-  if(prev.length&&rem<=0&&!rtAdm()){const last=prev.slice().sort((a,b)=>a.t<b.t?1:-1)[0],who=sameU(last.u,rtMe())?'you':'another user';
-    $('#rt_res').innerHTML=`<div class="rtr">🔁 Already scanned — fully received (Ordered ${e.qty}, Received ${rec}). Scanned by ${esc(who)} on ${esc(last.d)} at ${esc(fmtT(last.t).slice(11,16))}.</div>`;RT.cur=null;rtBeep('dup');say('dup');$('#rt_q').select();return}
-  rtBeep('found');rtForm(e,prev,null)}
-function rtForm(e,prev,edit){RT.cur={e,edit};RT.salT=false;const others=prev.filter(x=>x!==edit),rec=others.reduce((a,x)=>a+rtN(x.sal)+rtN(x.non)+rtN(x.dmg),0),rem=Math.max(0,e.qty-rec);
-  const sal=edit?edit.sal:rem,non=edit?edit.non:0,dmg=edit?(edit.dmg||0):0,last=others.slice().sort((a,b)=>a.t<b.t?1:-1)[0];
-  const who=last?(rtAdm()||sameU(last.u,rtMe())?esc(last.u):'another user'):'';
-  $('#rt_res').innerHTML=`${String(e.pay).toUpperCase()==='PR'?'<div class="rtw">⚠ This order is already marked refunded. Parcel arrived — scan so stock is tracked.</div>':''}
-  ${others.length?`<div class="rtr" style="background:#fff7ed;border-color:#fed7aa;color:#9a3412">🔁 Already scanned ${others.length} time(s): received ${rec} of ${e.qty}. Last by ${who} on ${esc(last.d)} at ${esc(fmtT(last.t).slice(11,16))}.${rem>0?' Remaining '+rem+'.':''}</div>`:''}
+  const gv=(i,k)=>{const c=rcol(k);const v=c>=0?tx(S.d.rows[i][c]):'';return v==='0'?'':v},groups=new Map();
+  rows.forEach(i=>{const k=gv(i,'mpo')||('os:'+(gv(i,'os')||i));if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i)});RT.pickList=[...groups.values()];
+  if(RT.pickList.length>1){rtBeep('found');$('#rt_res').innerHTML=`<div class="mu">${RT.pickList.length} different orders match. Tap the one you are entering:</div><div class="sc"><table class="mnt"><tr><th>Order</th><th>SKU</th><th>DSR rows</th><th>Order qty</th></tr>${RT.pickList.map((g,gi)=>{const o=rtOrderOf(g);return`<tr class="rtpick" data-gi="${gi}"><td>${esc(o.mpo||o.rows[0].os)}</td><td>${esc(o.lines.map(L=>L.sku||L.prod).join(', ').slice(0,60))}</td><td>${o.rows.length}</td><td>${o.total}</td></tr>`}).join('')}</table></div>`;RT.cur=null;return}
+  rtOpen(RT.pickList[0])}
+/* one order = every DSR row with the same Marketplace Order ID (split parcels and multi-SKU are merged); lines are merged per SKU */
+function rtOrderOf(seed){const g=(i,k)=>{const c=rcol(k);const v=c>=0?tx(S.d.rows[i][c]):'';return v==='0'?'':v},mpo=g(seed[0],'mpo'),ix=rtIndex();
+  const all=[...new Set((mpo?(ix.m.mpo.get(nm(mpo))||[]):[]).concat(seed))];
+  const rows=all.map(i=>({i,os:g(i,'os'),awb:g(i,'awb'),sku:g(i,'sku'),prod:g(i,'prod'),qty:rtN(rcol('qty')>=0?tx(S.d.rows[i][rcol('qty')]):''),bucket:g(i,'bucket'),acc:g(i,'acc'),cour:g(i,'cour'),ord:rtDate(g(i,'ord')),pay:g(i,'pay'),fr:g(i,'fr'),scanned:seed.includes(i)}));
+  const lm=new Map();rows.forEach(r=>{const k=nm(r.sku||r.prod||'');let L=lm.get(k);if(!L)lm.set(k,L={k,sku:r.sku,prod:r.prod,ordered:0,rows:[]});L.ordered+=r.qty;L.rows.push(r)});
+  const lines=[...lm.values()].sort((a,b)=>(b.rows.some(r=>r.scanned)?1:0)-(a.rows.some(r=>r.scanned)?1:0)),pr=rows.some(r=>String(r.pay).toUpperCase()==='PR'),pay=pr?'PR':rows[0].pay,u=k=>[...new Set(rows.map(r=>r[k]).filter(Boolean))].join(', ');
+  return{key:mpo||rows[0].os||rows[0].awb,mpo,rows,lines,acc:rows[0].acc,bucket:u('bucket'),pay,st:stText(pay),cour:u('cour'),ord:rows[0].ord,total:rows.reduce((a,r)=>a+r.qty,0)}}
+function rtOpen(seed){const order=rtOrderOf(seed),prev=RT.list.filter(x=>eOk(x)===order.key);
+  order.lines.forEach(L=>{L.rec=prev.filter(x=>skK(x)===L.k).reduce((a,x)=>a+eRcv(x),0);L.rem=Math.max(0,L.ordered-L.rec)});
+  const rem=order.lines.reduce((a,L)=>a+L.rem,0);
+  if(prev.length&&rem<=0&&!rtAdm()){const last=prev.slice().sort((a,b)=>a.t<b.t?1:-1)[0],who=sameU(last.u,rtMe())?'you':'another user',rc=order.lines.reduce((a,L)=>a+L.rec,0);
+    $('#rt_res').innerHTML=`<div class="rtr">🔁 Already scanned — fully received (Order qty ${order.total}, Received ${rc}). Last scan by ${esc(who)} on ${esc(last.d)} at ${esc(fmtT(last.t).slice(11,16))}.</div>`;RT.cur=null;rtBeep('dup');say('dup');$('#rt_q').select();return}
+  rtBeep('found');rtForm(order,prev,null)}
+function rtEdit(x){const row={i:-1,os:x.os,awb:x.awb,sku:x.sku,prod:x.prod,qty:rtN(x.qty),bucket:x.bucket,acc:x.acc,cour:x.cour,ord:x.ord,pay:x.pay,fr:x.fr,scanned:true},L={k:skK(x),sku:x.sku,prod:x.prod,ordered:rtN(x.qty),rows:[row]};
+  const order={key:eOk(x),mpo:x.mpo,rows:[row],lines:[L],acc:x.acc,bucket:x.bucket,pay:x.pay,st:x.st||stText(x.pay),cour:x.cour,ord:x.ord,total:rtN(x.qty)},prev=RT.list.filter(r=>eOk(r)===order.key&&r!==x);
+  L.rec=prev.filter(r=>skK(r)===L.k).reduce((a,r)=>a+eRcv(r),0);L.rem=Math.max(0,L.ordered-L.rec);rtForm(order,prev,x)}
+function rtForm(order,prev,edit){RT.cur={order,edit};const last=prev.slice().sort((a,b)=>a.t<b.t?1:-1)[0],rc=order.lines.reduce((a,L)=>a+L.rec,0),rem=order.lines.reduce((a,L)=>a+L.rem,0);
+  const who=last?(rtAdm()||sameU(last.u,rtMe())?esc(last.u):'another user'):'',sSum=L=>L.rows.filter(r=>r.scanned).reduce((a,r)=>a+r.qty,0);
+  const lh=(L,i)=>{const d=edit?{r:rtN(edit.rcv!=null?edit.rcv:eRcv(edit)),s:rtN(edit.sal),n:rtN(edit.non),m:rtN(edit.dmg)}:(()=>{const r=L.rows.some(x=>x.scanned)?Math.min(L.rem,sSum(L)||L.rem):0;return{r,s:r,n:0,m:0}})();
+    return`<div class="rtc" data-li="${i}"><div class="sku">${esc(L.sku||L.prod||'—')}</div><div class="m">${esc(L.sku?L.prod:'')}</div><div class="m"><b>Ordered ${L.ordered} · Received ${L.rec} · Remaining ${L.rem}</b></div><div class="rt4"><div><label>RECEIVED</label><input type="number" class="rcv" min="0" step="any" value="${d.r}"></div><div><label>SALEABLE</label><input type="number" class="sal" min="0" step="any" value="${d.s}"></div><div><label>NON-SALEABLE</label><input type="number" class="non" min="0" step="any" value="${d.n}"></div><div><label>DAMAGE</label><input type="number" class="dmg" min="0" step="any" value="${d.m}"></div></div></div>`};
+  const split=order.rows.length>1?`<details class="rtsp" open><summary class="mu">This order is in ${order.rows.length} DSR rows (split / multi-SKU), merged here. ★ = the one you scanned</summary><div class="sc"><table class="mnt"><tr><th></th><th>Order Serial</th><th>AWB</th><th>SKU</th><th>Qty</th><th>Courier</th></tr>${order.rows.map(r=>`<tr><td>${r.scanned?'★':''}</td><td>${esc(r.os)}</td><td>${esc(r.awb)}</td><td>${esc(r.sku||r.prod)}</td><td>${r.qty}</td><td>${esc(r.cour)}</td></tr>`).join('')}</table></div></details>`:'';
+  $('#rt_res').innerHTML=`${String(order.pay).toUpperCase()==='PR'?'<div class="rtw">⚠ This order is already marked refunded. Parcel arrived — scan so stock is tracked.</div>':''}
+  ${prev.length&&!edit?`<div class="rtr" style="background:#fff7ed;border-color:#fed7aa;color:#9a3412">🔁 Already scanned ${prev.length} time(s): received ${rc} of ${order.total}. Last by ${who} on ${esc(last.d)} at ${esc(fmtT(last.t).slice(11,16))}.${rem>0?' Remaining '+rem+'.':''}</div>`:''}
   ${prev.length&&rem<=0&&rtAdm()&&!edit?'<div class="rtr">Already fully received. You are adding an extra entry (admin).</div>':''}
-  <div class="rtc"><div class="sku">${esc(e.sku||'—')}</div><div class="m">Order: ${esc(e.mpo||e.os||'—')} · Bucket: ${esc(e.bucket||'—')} · Status: ${esc(e.st||'—')}</div><div class="m"><b>Ordered ${e.qty} · Received ${rec} · Remaining ${rem}</b></div>
-   <div class="m">${esc(e.prod||'')}</div><div class="m">Order Serial: ${esc(e.os||'—')} · AWB: ${esc(e.awb||'—')} · Courier: ${esc(e.cour||'—')} · Order date: ${esc(e.ord||'—')}</div>
-   <div class="rt3"><div><label>SALEABLE</label><input type="number" id="rt_sal" min="0" step="any" value="${sal}"></div><div><label>NON-SALEABLE</label><input type="number" id="rt_non" min="0" step="any" value="${non}"></div><div><label>DAMAGE</label><input type="number" id="rt_dmg" min="0" step="any" value="${dmg}"></div></div></div>
+  <div class="rtc" style="background:#eff6ff;border-color:#bfdbfe"><div class="sku">Order: ${esc(order.mpo||order.rows[0].os||'—')}</div><div class="m">Account: ${esc(order.acc||'—')} · Bucket: ${esc(order.bucket||'—')} · Status: ${esc(order.st||'—')}</div><div class="m"><b>Order qty ${order.total} · ${order.lines.length} SKU${order.lines.length>1?'s':''} · Received so far ${rc} · Remaining ${rem}</b></div><div class="m">Courier: ${esc(order.cour||'—')} · Order date: ${esc(order.ord||'—')}</div>${split}</div>
+  ${order.lines.map(lh).join('')}
   <span class="rtl">REMARK</span><textarea id="rt_rem" placeholder="Enter remarks…">${esc(edit?edit.rem||'':'')}</textarea>
-  <span class="rtl">ACCOUNT NAME</span><input type="text" id="rt_acc" value="${esc(edit?edit.acc:e.acc)}" list="rt_al">
+  <span class="rtl">ACCOUNT NAME</span><input type="text" id="rt_acc" value="${esc(edit?edit.acc:order.acc)}" list="rt_al">
   <datalist id="rt_al">${[...new Set(RT.list.map(x=>x.acc).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
-  <div class="mu" id="rt_hint"></div><div class="row" style="justify-content:flex-end"><button class="g" id="rt_x">Cancel</button><button class="big" id="rt_save" style="background:#f59e0b">${edit?'Update':'Submit'}</button></div>`;
-  const hint=()=>{const t=rtN($('#rt_sal').value)+rtN($('#rt_non').value)+rtN($('#rt_dmg').value);$('#rt_hint').textContent='Saleable + Non-saleable + Damage = '+t+' (remaining '+rem+')'+(t>rem?'  ⚠ more than remaining':'')};
-  const adj=()=>{if(!RT.salT)$('#rt_sal').value=Math.max(0,rem-rtN($('#rt_non').value)-rtN($('#rt_dmg').value));hint()};
-  $('#rt_non').oninput=adj;$('#rt_dmg').oninput=adj;$('#rt_sal').oninput=()=>{RT.salT=true;hint()};hint();
-  $('#rt_save').onclick=rtSave;$('#rt_x').onclick=rtReset;$('#rt_res').scrollIntoView({block:'nearest'});setTimeout(()=>$('#rt_non').focus(),60)}
+  <div class="mu" id="rt_hint" style="color:#b45309"></div><div class="row" style="justify-content:flex-end"><button class="g" id="rt_x">Cancel</button><button class="big" id="rt_save" style="background:#f59e0b">${edit?'Update':'Submit'}</button></div>`;
+  $('#rt_save').onclick=rtSave;$('#rt_x').onclick=rtReset;rtHint();$('#rt_res').scrollIntoView({block:'nearest'});setTimeout(()=>{const f=document.querySelector('#rt_res .rtc[data-li] .rcv');if(f)f.focus()},60)}
+function rtHint(){if(!RT.cur)return;const m=[];RT.cur.order.lines.forEach((L,i)=>{const c=document.querySelector('#rt_res .rtc[data-li="'+i+'"]');if(!c)return;const v=s=>rtN(c.querySelector(s).value),r=v('.rcv'),t=v('.sal')+v('.non')+v('.dmg'),n=L.sku||L.prod;
+  if(r>0||t>0){if(Math.abs(r-t)>1e-9)m.push('⚠ '+n+': Saleable + Non-saleable + Damage ('+t+') must equal Received ('+r+')');if(r>L.rem&&!RT.cur.edit)m.push('⚠ '+n+': received more than remaining ('+L.rem+')')}});$('#rt_hint').innerHTML=m.map(esc).join('<br>')}
+$('#rt_res').addEventListener('input',e=>{const t=e.target,c=t.closest('.rtc[data-li]');if(!c||!RT.cur)return;const q=x=>c.querySelector(x);
+  if(t.classList.contains('sal'))c.dataset.st='1';else if((t.classList.contains('rcv')||t.classList.contains('non')||t.classList.contains('dmg'))&&!c.dataset.st)q('.sal').value=Math.max(0,rtN(q('.rcv').value)-rtN(q('.non').value)-rtN(q('.dmg').value));rtHint()});
 function rtReset(){RT.cur=null;$('#rt_res').innerHTML='';$('#rt_q').value='';$('#rt_q').focus()}
-function rtSave(){const c=RT.cur;if(!c)return;const u=rtMe();if(!u)return alert('Enter your name first');const cs=rtCur();if(!cs&&!c.edit)return alert('Scanning is not active. Press ▶ Resume / Start first.');
-  const sal=rtN($('#rt_sal').value),non=rtN($('#rt_non').value),dmg=rtN($('#rt_dmg').value),rem=($('#rt_rem').value||'').trim(),acc=($('#rt_acc').value||'').trim();
-  if([$('#rt_sal').value,$('#rt_non').value,$('#rt_dmg').value].some(v=>v!==''&&!(parseFloat(v)>=0)))return alert('Saleable, Non-saleable and Damage must be numbers (0 or more)');
-  if(sal+non+dmg<=0)return alert('Enter the quantity: Saleable, Non-saleable or Damage');
-  const hint=$('#rt_hint').textContent;if(/more than remaining/.test(hint)&&!confirm('The total is MORE than the remaining quantity. Save anyway?'))return;
-  const now=new Date().toISOString();let e;
-  if(c.edit){e=Object.assign(c.edit,{sal,non,dmg,rem,acc,v:Date.now(),sy:0,eu:u})}
-  else{e=Object.assign({id:'E'+rid(),t:now,d:dateOf(now),u,s:cs.id,sal,non,dmg,rem,acc,v:Date.now(),sy:0},c.e);RT.list.push(e);RT.map.set(e.id,e)}
+function rtSave(){const c=RT.cur;if(!c)return;const u=rtMe();if(!u)return alert('Enter your name first');const cs=rtCur();if(!cs&&!c.edit)return alert('Scanning is not active. Press ▶ Start / Resume first.');
+  const rem=($('#rt_rem').value||'').trim(),acc=($('#rt_acc').value||'').trim(),out=[];let err='';
+  c.order.lines.forEach((L,i)=>{if(err)return;const el=document.querySelector('#rt_res .rtc[data-li="'+i+'"]'),g=x=>el.querySelector(x).value,rc=rtN(g('.rcv')),sa=rtN(g('.sal')),no=rtN(g('.non')),dm=rtN(g('.dmg'));
+    if([g('.rcv'),g('.sal'),g('.non'),g('.dmg')].some(v=>v!==''&&!(parseFloat(v)>=0))){err='Quantities must be numbers (0 or more)';return}
+    if(rc<=0&&sa+no+dm<=0)return;if(Math.abs(rc-(sa+no+dm))>1e-9){err=(L.sku||L.prod)+': Saleable + Non-saleable + Damage must equal Received';return}out.push({L,rc,sa,no,dm})});
+  if(err)return alert(err);if(!out.length)return alert('Enter the received quantity for at least one SKU');
+  if(!c.edit&&out.some(o=>o.rc>o.L.rem)&&!confirm('Received is MORE than the remaining quantity for at least one SKU. Save anyway?'))return;
+  const now=new Date().toISOString(),order=c.order;let n=0,tr=0,ts=0,tn=0,td=0;
+  out.forEach(({L,rc,sa,no,dm})=>{n++;tr+=rc;ts+=sa;tn+=no;td+=dm;
+    if(c.edit){Object.assign(c.edit,{rcv:rc,sal:sa,non:no,dmg:dm,rem,acc,v:Date.now(),sy:0,eu:u});return}
+    const row=L.rows.find(r=>r.scanned)||L.rows[0],e={id:'E'+rid(),t:now,d:dateOf(now),u,s:cs.id,ok:order.key,mpo:order.mpo,os:row.os,awb:row.awb,sku:L.sku,prod:L.prod,qty:L.ordered,bucket:order.bucket,st:order.st,pay:order.pay,cour:row.cour,ord:order.ord,fr:row.fr,rcv:rc,sal:sa,non:no,dmg:dm,rem,acc,v:Date.now(),sy:0};RT.list.push(e);RT.map.set(e.id,e)});
   rtPersist();rtPushSoon();rtBeep('ok');
-  $('#rt_toast').innerHTML=`<div class="rtw" style="background:#f0fdf4;border-color:#bbf7d0;color:#166534">✔ Saved ${esc(e.os||e.awb)} — Saleable ${sal} · Non-saleable ${non} · Damage ${dmg}. Scan the next packet.</div>`;setTimeout(()=>{$('#rt_toast').innerHTML=''},4000);
+  $('#rt_toast').innerHTML=`<div class="rtw" style="background:#f0fdf4;border-color:#bbf7d0;color:#166534">✔ Saved ${esc(order.mpo||order.key)} — Received ${tr} (Saleable ${ts} · Non-saleable ${tn} · Damage ${td}) for ${n} SKU line(s). Scan the next packet.</div>`;setTimeout(()=>{$('#rt_toast').innerHTML=''},4000);
   rtReset();rtRender()}
 $('#rt_go').onclick=rtGo;$('#rt_q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();rtGo()}});
-$('#rt_res').onclick=e=>{const tr=e.target.closest('tr[data-ri]');if(tr)rtPick(+tr.dataset.ri)};
+$('#rt_res').onclick=e=>{const tr=e.target.closest('tr[data-gi]');if(tr)rtOpen(RT.pickList[+tr.dataset.gi])};
 $('#rt_user').value=LS.g('mn_user','');$('#rt_user').oninput=()=>{LS.s('mn_user',rtMe());rtRender()};
 /* camera */
 $('#rt_cam').onclick=async()=>{if(RT.cam)return rtCamStop();
@@ -1377,7 +1395,7 @@ function rtRange(q){const t=todayS(),dow=(new Date(t+'T12:00:00').getDay()+6)%7,
 document.querySelectorAll('#rtp button[data-rq]').forEach(b=>b.onclick=()=>rtRange(b.dataset.rq));
 function rtFiltered(){const f={from:$('#rf_from').value,to:$('#rf_to').value,u:rtAdm()?($('#rf_u').value||'*'):'*',rem:$('#rf_rem').value||'*',b:$('#rf_b').value||'*',q:nm($('#rf_q').value||'')};
   return RT.list.filter(e=>vis(e)&&(!f.from||e.d>=f.from)&&(!f.to||e.d<=f.to)&&(f.u==='*'||sameU(e.u,f.u))&&(f.rem==='*'||String(e.rem||'').trim().toLowerCase()===f.rem)&&(f.b==='*'||e.bucket===f.b)&&(!f.q||[e.awb,e.os,e.mpo,e.prod,e.sku,e.rem,e.acc].some(v=>nm(v).includes(f.q)))).sort((a,b)=>a.t<b.t?1:a.t>b.t?-1:0)}
-const sumBy=(L,fn)=>{const m=new Map();L.forEach(e=>{const k=fn(e)||'(blank)';let o=m.get(k);if(!o)m.set(k,o={n:0,s:0,x:0,m:0});o.n++;o.s+=rtN(e.sal);o.x+=rtN(e.non);o.m+=rtN(e.dmg)});return[...m.entries()].sort((a,b)=>a[0]<b[0]?-1:1)};
+const sumBy=(L,fn)=>{const m=new Map();L.forEach(e=>{const k=fn(e)||'(blank)';let o=m.get(k);if(!o)m.set(k,o={n:0,s:0,x:0,m:0,r:0});o.n++;o.r+=eRcv(e);o.s+=rtN(e.sal);o.x+=rtN(e.non);o.m+=rtN(e.dmg)});return[...m.entries()].sort((a,b)=>a[0]<b[0]?-1:1)};
 let rtFh='';
 function rtRender(){const adm=rtAdm(),me=rtMe();rtBanner();
   const sel=(id,all,vals,lc)=>{const e=$('#'+id),p=e.value||'*';e.innerHTML=`<option value="*">${all}</option>`+vals.map(v=>`<option value="${esc(lc?v.toLowerCase():v)}">${esc(v)}</option>`).join('');e.value=[...e.options].some(o=>o.value===p)?p:'*'};
@@ -1386,24 +1404,24 @@ function rtRender(){const adm=rtAdm(),me=rtMe();rtBanner();
   $('#rf_ulab').style.display=adm?'':'none';$('#rf_zip').style.display=adm?'':'none';$('#rf_xl').textContent=adm?'⬇ Main report (Excel)':'⬇ Download my report (Excel)';
   $('#rf_hint').textContent=adm?'Admin: you see every user\'s entries and sessions. "User-wise files" makes one Excel per scanner (ZIP).':'You see only the entries and sessions scanned with your name. The admin sees everyone.';
   $('#rt_who').textContent=adm?'(admin: all users)':(me?'('+me+')':'');
-  const L=rtFiltered(),g=$('#rf_g').value,sa=L.reduce((a,e)=>a+rtN(e.sal),0),no=L.reduce((a,e)=>a+rtN(e.non),0),dm=L.reduce((a,e)=>a+rtN(e.dmg),0);
-  $('#rf_tot').innerHTML=`<span style="background:#475569">Entries: ${L.length}</span><span style="background:#16a34a">Saleable: ${sa}</span><span style="background:#d97706">Non-saleable: ${no}</span><span style="background:#dc2626">Damage: ${dm}</span>`;
-  $('#rf_sum').innerHTML=`<tr><th>${g==='d'?'Day':g==='w'?'Week':'Month'}</th><th>Entries</th><th>Saleable</th><th>Non-saleable</th><th>Damage</th></tr>`+sumBy(L,e=>gKey(e,g)).slice(-60).reverse().map(([k,o])=>`<tr><td>${esc(k)}</td><td>${o.n}</td><td>${o.s}</td><td>${o.x}</td><td>${o.m}</td></tr>`).join('');
+  const L=rtFiltered(),g=$('#rf_g').value,sa=L.reduce((a,e)=>a+rtN(e.sal),0),no=L.reduce((a,e)=>a+rtN(e.non),0),dm=L.reduce((a,e)=>a+rtN(e.dmg),0),rc=L.reduce((a,e)=>a+eRcv(e),0);
+  $('#rf_tot').innerHTML=`<span style="background:#475569">Entries: ${L.length}</span><span style="background:#2563eb">Received: ${rc}</span><span style="background:#16a34a">Saleable: ${sa}</span><span style="background:#d97706">Non-saleable: ${no}</span><span style="background:#dc2626">Damage: ${dm}</span>`;
+  $('#rf_sum').innerHTML=`<tr><th>${g==='d'?'Day':g==='w'?'Week':'Month'}</th><th>Entries</th><th>Received</th><th>Saleable</th><th>Non-saleable</th><th>Damage</th></tr>`+sumBy(L,e=>gKey(e,g)).slice(-60).reverse().map(([k,o])=>`<tr><td>${esc(k)}</td><td>${o.n}</td><td>${o.r}</td><td>${o.s}</td><td>${o.x}</td><td>${o.m}</td></tr>`).join('');
   const f=$('#rf_from').value,t=$('#rf_to').value,SS=RT.ses.filter(x=>vis(x)&&(!f||x.d>=f)&&(!t||x.d<=t)).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:a.t0-b.t0);
   $('#rt_st').innerHTML='<tr><th>Date</th><th>Scanner</th><th>Entries</th><th>Status</th><th></th></tr>'+SS.map(x=>`<tr><td>${x.d}</td><td>${esc(x.u)}${x.rd>1?' · Round '+x.rd:''}</td><td>${RT.list.filter(e=>e.s===x.id).length}</td><td><span class="mnst" style="background:${SCc[x.st]}">${SLt[x.st]}</span></td><td>${x.st==='done'?'<span class="mu">🔒 Locked</span>':(x.st==='active'?`<button class="g" data-sa="pause" data-si="${x.id}">⏸ Pause</button>`:`<button class="g" data-sa="resume" data-si="${x.id}">▶ Resume</button>`)+`<button class="g" data-sa="done" data-si="${x.id}">✔ Complete</button>`}</td></tr>`).join('');
-  $('#rf_t').innerHTML='<tr><th>Date</th><th>Time</th><th>AWB</th><th>Order Serial</th><th>SKU</th><th>Bucket</th><th>Saleable</th><th>Non-saleable</th><th>Damage</th><th>Remark</th><th>Account</th><th>By</th><th></th></tr>'+L.slice(0,300).map(e=>{const ses=RT.ses.find(x=>x.id===e.s),locked=ses&&ses.st==='done',can=adm||(sameU(e.u,me)&&!locked);return`<tr><td>${e.d}</td><td>${esc(fmtT(e.t).slice(11,16))}</td><td>${esc(e.awb)}</td><td>${esc(e.os)}</td><td>${esc(e.sku)}</td><td>${esc(e.bucket)}</td><td>${e.sal}</td><td>${e.non}</td><td>${e.dmg||0}</td><td>${esc(e.rem||'')}</td><td>${esc(e.acc)}</td><td>${esc(e.u)}</td><td>${can?`<button class="g" data-ed="${e.id}" title="Edit">✎</button>`:''}${adm?`<button class="g" data-dl="${e.id}" title="Delete (admin)">✕</button>`:''}</td></tr>`}).join('')}
+  $('#rf_t').innerHTML='<tr><th>Date</th><th>Time</th><th>AWB</th><th>Order Serial</th><th>SKU</th><th>Bucket</th><th>Ordered</th><th>Received</th><th>Saleable</th><th>Non-saleable</th><th>Damage</th><th>Remark</th><th>Account</th><th>By</th><th></th></tr>'+L.slice(0,300).map(e=>{const ses=RT.ses.find(x=>x.id===e.s),locked=ses&&ses.st==='done',can=adm||(sameU(e.u,me)&&!locked);return`<tr><td>${e.d}</td><td>${esc(fmtT(e.t).slice(11,16))}</td><td>${esc(e.awb)}</td><td>${esc(e.os)}</td><td>${esc(e.sku)}</td><td>${esc(e.bucket)}</td><td>${e.qty}</td><td>${eRcv(e)}</td><td>${e.sal}</td><td>${e.non}</td><td>${e.dmg||0}</td><td>${esc(e.rem||'')}</td><td>${esc(e.acc)}</td><td>${esc(e.u)}</td><td>${can?`<button class="g" data-ed="${e.id}" title="Edit">✎</button>`:''}${adm?`<button class="g" data-dl="${e.id}" title="Delete (admin)">✕</button>`:''}</td></tr>`}).join('')}
 ['rf_from','rf_to','rf_u','rf_rem','rf_b','rf_g'].forEach(i=>$('#'+i).onchange=rtRender);$('#rf_q').oninput=rtRender;
 $('#rf_t').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.ed){const x=RT.map.get(b.dataset.ed);if(!x)return;const{awb,os,mpo,bucket,qty,acc,prod,sku,cour,ord,pay,st,fr}=x;rtForm({awb,os,mpo,bucket,qty,acc,prod,sku,cour,ord,pay,st,fr},RT.list.filter(r=>okey(r)===okey(x)),x);window.scrollTo({top:0,behavior:'smooth'})}
+  if(b.dataset.ed){const x=RT.map.get(b.dataset.ed);if(!x)return;rtEdit(x);window.scrollTo({top:0,behavior:'smooth'})}
   else if(b.dataset.dl){if(!ADM())return alert('Only the admin can delete entries.');const x=RT.map.get(b.dataset.dl);if(!x||!confirm('Delete this RTO entry ('+(x.os||x.awb)+') on all devices?'))return;
     RT.list=RT.list.filter(r=>r.id!==x.id);RT.map.delete(x.id);rtPersist();rtRender();if(key()){try{const id=x.d+'_'+rid();await rapi('add',{id,data:JSON.stringify([{del:1,id:x.id}])});RT.chunks.add(id);rtSt('🗑 Deleted')}catch(err){rtSt('❌ '+esc(err.message))}}}};
-const RHEAD=['Date','Time','AWB','Order Serial','Marketplace Order ID','SKU','Bucket','Status','Ordered','Saleable','Non-saleable','Damage','Remark','Account Name','Product Name','Courier','Entered By','Round'];
-const rtRow=e=>{const x=RT.ses.find(z=>z.id===e.s);return[e.d,fmtT(e.t).slice(11,19),e.awb,e.os,e.mpo,e.sku,e.bucket,e.st,e.qty,rtN(e.sal),rtN(e.non),rtN(e.dmg),e.rem||'',e.acc,e.prod,e.cour,e.u,x&&x.rd>1?'Round '+x.rd:'']};
+const RHEAD=['Date','Time','AWB','Order Serial','Marketplace Order ID','SKU','Bucket','Status','Ordered','Received','Saleable','Non-saleable','Damage','Remark','Account Name','Product Name','Courier','Entered By','Round'];
+const rtRow=e=>{const x=RT.ses.find(z=>z.id===e.s);return[e.d,fmtT(e.t).slice(11,19),e.awb,e.os,e.mpo,e.sku,e.bucket,e.st,e.qty,eRcv(e),rtN(e.sal),rtN(e.non),rtN(e.dmg),e.rem||'',e.acc,e.prod,e.cour,e.u,x&&x.rd>1?'Round '+x.rd:'']};
 function rtBook(L,fd,g,title){const det=simpleSheet('RTO Report',RHEAD,L,rtRow);
-  const R=[{ht:30,c:[[title||'RTO Report Summary',SX.title]]},{c:[['Filters',SX.lab],[fd,SX.val]]},{c:[['Downloaded',SX.lab],[fmtT(new Date().toISOString()),SX.val]]},{c:[['Entries',SX.lab],[L.length,SX.val]]},{c:[['Saleable (total)',SX.lab],[L.reduce((a,e)=>a+rtN(e.sal),0),SX.val]]},{c:[['Non-saleable (total)',SX.lab],[L.reduce((a,e)=>a+rtN(e.non),0),SX.val]]},{c:[['Damage (total)',SX.lab],[L.reduce((a,e)=>a+rtN(e.dmg),0),SX.val]]}];
-  const tbl=(ti,pairs)=>{R.push({c:[]},{ht:24,c:[[ti,SX.dh],['Entries',SX.dh],['Saleable',SX.dh],['Non-saleable',SX.dh],['Damage',SX.dh]]});pairs.forEach(([k,o])=>R.push({c:[[k,SX.bd],[o.n,SX.bd],[o.s,SX.bd],[o.x,SX.bd],[o.m,SX.bd]]}))};
+  const R=[{ht:30,c:[[title||'RTO Report Summary',SX.title]]},{c:[['Filters',SX.lab],[fd,SX.val]]},{c:[['Downloaded',SX.lab],[fmtT(new Date().toISOString()),SX.val]]},{c:[['Entries',SX.lab],[L.length,SX.val]]},{c:[['Received (total)',SX.lab],[L.reduce((a,e)=>a+eRcv(e),0),SX.val]]},{c:[['Saleable (total)',SX.lab],[L.reduce((a,e)=>a+rtN(e.sal),0),SX.val]]},{c:[['Non-saleable (total)',SX.lab],[L.reduce((a,e)=>a+rtN(e.non),0),SX.val]]},{c:[['Damage (total)',SX.lab],[L.reduce((a,e)=>a+rtN(e.dmg),0),SX.val]]}];
+  const tbl=(ti,pairs)=>{R.push({c:[]},{ht:24,c:[[ti,SX.dh],['Entries',SX.dh],['Received',SX.dh],['Saleable',SX.dh],['Non-saleable',SX.dh],['Damage',SX.dh]]});pairs.forEach(([k,o])=>R.push({c:[[k,SX.bd],[o.n,SX.bd],[o.r,SX.bd],[o.s,SX.bd],[o.x,SX.bd],[o.m,SX.bd]]}))};
   tbl(g==='d'?'Day':g==='w'?'Week':'Month',sumBy(L,e=>gKey(e,g)));tbl('User',sumBy(L,e=>e.u));tbl('Remark',sumBy(L,e=>String(e.rem||'').trim()));tbl('Bucket',sumBy(L,e=>e.bucket));tbl('Account Name',sumBy(L,e=>e.acc));
-  return bookBlob([det,{name:'Summary',widths:['34','12','12','14','12'],rows:R,merges:['A1:E1']}])}
+  return bookBlob([det,{name:'Summary',widths:['34','12','12','12','14','12'],rows:R,merges:['A1:F1']}])}
 const rtFd=()=>{const f=$('#rf_from').value,t=$('#rf_to').value;return[f||t?('Dates: '+(f||'…')+' to '+(t||'…')):'All dates',rtAdm()&&$('#rf_u').value!=='*'?'User: '+$('#rf_u').value:'',$('#rf_rem').value!=='*'?'Remark: '+$('#rf_rem').value:'',$('#rf_b').value!=='*'?'Bucket: '+$('#rf_b').value:'',$('#rf_q').value?'Search: '+$('#rf_q').value:''].filter(Boolean).join(' · ')};
 $('#rf_xl').onclick=()=>{const L=rtFiltered();if(!L.length)return alert('No entries for the selected filters');const f=$('#rf_from').value,t=$('#rf_to').value;
   save(rtBook(L,rtFd(),$('#rf_g').value),'RTO_Report_'+(rtAdm()?'':safe(rtMe())+'_')+(f||'all')+'_to_'+(t||'all')+'.xlsx')};
