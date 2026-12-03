@@ -173,3 +173,26 @@ One scan opens the whole order (all DSR rows with the same Marketplace Order ID:
 
 ## v45
 * RTO report (admin): every row of the main table has **🗑 Delete** (that user's entries of that day) and every user's total row has **🗑 Delete all** (all the days shown by the filters). A confirmation shows how many entries will be removed.
+
+## v46 · China Club (new menu, nothing else changed)
+* New menu **🧾 China Club**: upload the commercial invoice files (.xls / .xlsx, many together). The invoice **Worksheet** and the order sheet are merged into ONE Club sheet (Date, invoice number, CFF ORDER NO., ISTORE ORDER NO., SHOPPERR ORDER NO., SKU, DESCRIPTION, QTY, UNIT PRICE, TOTAL PRICE, TOTAL PRICE(RMB), Received Date).
+* **Date** = invoice date from the Worksheet. **Received Date** = the date in the file / folder name (2026-12-02_CommercialInvoice…); if a name has no date the picked date is used; it can be changed per file.
+* Each file is checked against the invoice TOTAL (qty, USD, line count). A duplicate invoice number is flagged.
+* Every download is saved in **Old reports**: filter by received date / invoice / user, download one report, ticked reports or everything shown as one Excel. Users see their own reports; only the admin can delete.
+* New files: `club.js`, `api/club.js` (and `api/_auth.js` now knows the "China Club" menu). In 👥 Users & Roles tick **China Club** for the roles that may use it (a starter role "China Club" is created for new setups).
+
+## v47
+* China Club Excel now has TWO sheets in ONE file: **Worksheet** (invoice lines: S/NO., Invoice Number, BOX NO., DESCRIPTION, PRODUCT CODE, HS CODE, N.W, G.W, QTY, UNIT PRICE, TOTAL PRICE) and **Sheet1** (Club format). The merged box cells of the invoice are changed to simple rows: S/NO. and BOX NO. are repeated on every row (weights stay on the first row of a box so totals are not doubled). Old reports download with both sheets too.
+
+## v48 — Speed (Manifest Scan, RTO, DSR download)
+- Manifest Scan / RTO sync: cloud chunks are now fetched 25 at a time, 3 requests in parallel (new `get-many` op in api/scan.js and api/rto.js). 200 chunks: 24.8 s -> 0.7 s in a simulated 120 ms network. Old servers still work (automatic fallback to one-by-one).
+- Scan upload chunk size 60 -> 200 records (fewer requests when pushing).
+- Per-session scan counts and the log row numbers are computed in one pass instead of a loop per session / per row.
+- DSR cloud download (View / load): parts are downloaded 4 in parallel.
+- Upload: index.html, api/scan.js, api/rto.js
+
+## v49 — Re-scans fixed + correct scan counts
+- The same AWB read again inside the SAME scanning session is no longer saved as a re-scan (screen shows "Already scanned in this session", beep + voice). A re-scan is recorded only when the AWB was first scanned in another session / day / by another scanner.
+- "Remove accidental repeat reads" (admin) now removes every re-scan that happened inside the same session as the AWB's first scan (use it once to clean the old data).
+- Header line "N scans, M Please Ship" now counts unique AWBs only; re-scans are shown separately ("K re-scans"). Before, re-scans were included in N, so 6749 looked far bigger than 1243 Please Ship.
+- Upload: index.html only.

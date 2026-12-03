@@ -15,7 +15,7 @@ async function cmd(args) {
 // Every menu of the tool. "users" (Users & Roles) is admin-only and is not listed here.
 const MENUS = [
   ['master', 'Master'], ['order', 'Order Data'], ['invoice', 'Invoice'], ['fm', 'FM Mile'], ['shipped', 'Order Shipped'],
-  ['lastmile', 'Last Mile'], ['report', 'Report Dashboard'], ['view', 'View & Download'], ['scan', 'Manifest Scan'], ['rto', 'RTO / Returns']
+  ['lastmile', 'Last Mile'], ['report', 'Report Dashboard'], ['view', 'View & Download'], ['scan', 'Manifest Scan'], ['rto', 'RTO / Returns'], ['club', 'China Club']
 ];
 const MENU_KEYS = MENUS.map(m => m[0]);
 const DSR_WRITE = ['master', 'order', 'invoice', 'fm', 'shipped', 'lastmile', 'view']; // menus that may save the DSR to the cloud
@@ -23,6 +23,7 @@ const DEFAULT_ROLES = {
   'DSR Operator': ['master', 'order', 'invoice', 'fm', 'shipped', 'lastmile', 'report', 'view'],
   'Scanner': ['scan'],
   'RTO Operator': ['rto'],
+  'China Club': ['club'],
   'Viewer': ['report', 'view']
 };
 const eq = (x, y) => { x = String(x); y = String(y); const a = Buffer.from(x), b = Buffer.from(y); return a.length === b.length && crypto.timingSafeEqual(a, b); };

@@ -169,11 +169,11 @@ table.rp tr.det:nth-child(even) td{background:var(--cd)}
 <div class="row">Column <select class="dsr" id="vc"></select> Value <select id="vv"></select> Search <input type="text" id="vq" placeholder="type anything"><button id="vb">Filter</button><button id="dl2">⬇ Download</button></div>
 <div id="vm" class="mu"></div><div class="sc"><table id="vt"></table></div></div></section>
 <section id="p8"></section><section id="p9"></section>
-<section id="p10"></section><section id="p11"></section>
+<section id="p10"></section><section id="p11"></section><section id="p12"></section>
 </main>
 <script>
 /* ---------- Login / roles (users are created by the admin only; see api/auth.js) ---------- */
-const AUTH=(()=>{const K='dsr_auth',MAP={1:'master',2:'order',4:'invoice',5:'fm',8:'shipped',3:'lastmile',6:'report',7:'view',9:'scan',10:'rto'},DSRW=['master','order','invoice','fm','shipped','lastmile','view'];
+const AUTH=(()=>{const K='dsr_auth',MAP={1:'master',2:'order',4:'invoice',5:'fm',8:'shipped',3:'lastmile',6:'report',7:'view',9:'scan',10:'rto',12:'club'},DSRW=['master','order','invoice','fm','shipped','lastmile','view'];
   try{localStorage.removeItem('dsr_cloud_key')}catch(e){}
   const get=()=>{for(const s of[localStorage,sessionStorage]){try{const o=JSON.parse(s.getItem(K)||'null');if(o&&o.t&&o.u)return{o,s}}catch(e){}}return null};
   const clr=()=>{try{localStorage.removeItem(K);sessionStorage.removeItem(K)}catch(e){}};
@@ -764,7 +764,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
   const gz=b=>new Response(b.stream().pipeThrough(new CompressionStream('gzip'))).blob(),gunz=b=>new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).text(),
     b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b)}),unb64=t=>fetch('data:application/octet-stream;base64,'+t).then(r=>r.blob());
   async function putBlob(id,part,blob,label){const SZ=450000,n=Math.max(1,Math.ceil(blob.size/SZ));for(let i=0;i<n;i++){st(`⏳ ${label}: part ${i+1} / ${n}`);await api('put',{id,part,i,data:await b64(blob.slice(i*SZ,(i+1)*SZ))})}return n}
-  async function getBlob(id,part,n,label){const a=[];for(let i=0;i<n;i++){st(`⏳ ${label}: part ${i+1} / ${n}`);a.push(await unb64((await api('get',{id,part,i})).data))}return new Blob(a)}
+  async function getBlob(id,part,n,label){const a=new Array(n);let nx=0,dn=0;const wk=async()=>{while(nx<n){const i=nx++;a[i]=await unb64((await api('get',{id,part,i})).data);st(`⏳ ${label}: part ${++dn} / ${n}`)}};await Promise.all([wk(),wk(),wk(),wk()]);return new Blob(a)}
   let busy=false;
   window.cloudSave=async function(auto){if(busy||!S.d)return;if(!key()){if(auto)return st('ℹ Not saved to the cloud yet: press Save DSR to cloud');return alert('Enter the access key first (the DSR_KEY you set in Vercel)')}busy=true;
     try{st('⏳ Preparing…');const id=String(Date.now()),js=JSON.stringify({d:S.d,ns:S.ns||0},function(k,v){const o=this[k];return o instanceof Date?{__d:o.getTime()}:v}),blob=await gz(new Blob([js])),parts={};
@@ -894,7 +894,7 @@ $('#p9').innerHTML=`
 <label class="fld"><span>Scanner</span><select id="mn_fu"></select></label></div>
 <h4 style="margin:10px 0 4px">Sessions <span class="mu" style="font-weight:400">— tick the sessions you want in the download</span></h4><div class="row"><button class="g" id="mn_pall">☑ Select all (as per the filters above)</button><button class="g" id="mn_pclr">☐ Clear selection</button></div><div class="mu" id="mn_sel"></div><div class="sc" style="max-height:34vh"><table class="mnt" id="mn_st"></table></div><div class="mu hint">Scans = different AWBs scanned. Re-scans = extra times the same AWBs were scanned again ("Already Scanned"); one AWB can be re-scanned many times, so Re-scans can be bigger than Scans. Re-scans never change Please Ship or the manifest.</div>
 <div class="row"><button class="big" id="mnxl">⬇ Complete Excel (sheet per pop-up)</button><button class="big" id="mnmf">⬇ Manifest (Please Ship)</button></div>
-<div class="row"><button class="g" id="mnsy">☁ Sync scans (cloud)</button><button class="g" id="mndel">🗑 Delete selected date's scans</button><button class="g" id="mnclean" title="Same AWB read again by the same scanner within 10 seconds of the previous read">🧹 Remove accidental repeat reads</button><button class="g" id="mnclean2" title="Removes every Already Scanned entry of the selected date; first scans stay">🧹 Remove ALL re-scans (selected date)</button><span class="mu" id="mnsyst"></span></div>
+<div class="row"><button class="g" id="mnsy">☁ Sync scans (cloud)</button><button class="g" id="mndel">🗑 Delete selected date's scans</button><button class="g" id="mnclean" title="Same AWB read again inside the same scanning session">🧹 Remove accidental repeat reads</button><button class="g" id="mnclean2" title="Removes every Already Scanned entry of the selected date; first scans stay">🧹 Remove ALL re-scans (selected date)</button><span class="mu" id="mnsyst"></span></div>
 <div class="mu hint">Complete Excel = the selected date (all or one courier / address). Manifest = ONE date + ONE courier + ONE pickup address only, so no other courier's data comes in. Scans made on the mobile reach the computer automatically (this tab refreshes every 15 seconds; or press Sync). Log in on both devices.</div>
 </div>`;
 
@@ -979,6 +979,7 @@ function doScan(raw,src){const awb=String(raw||'').trim();if(!awb)return;
   MN.lastScanT=Date.now();const k=nm(awb),t=new Date().toISOString(),B={d:cs.d,co:cs.co,ad:cs.ad,u:cs.u,s:cs.id};let rec;
   if(!MN.H){MN.H=S.d.H.slice();const cf={};Object.keys(S.d.colFmt||{}).forEach(c=>cf[c]=S.d.colFmt[c]);MN.fmt={dc:[...(S.d.dateCols||[])],cf}}
   const first=MN.seen.get(k);
+  if(first&&first.s===cs.id){MN.recent.set(k,Date.now());$('#mnlast').innerHTML=box('#475569','Already scanned in this session','Not counted again: '+esc(awb)+' · first scanned '+esc(fmtT(first.t).slice(11,16)));beep('dup');say('dup');return}
   if(first)rec={k,awb,t,pop:'dup',fp:first.pop,...B};
   else{let ri=index().get(k);if(ri!=null&&nm(S.d.rows[ri][col('awb')])!==k)ri=null;if(ri==null){MN.ix=null;ri=index().get(k)}if(ri==null)rec={k,awb,t,pop:'na',...B};else{const row=S.d.rows[ri];rec={k,awb,t,pop:classify(row),row:row.map(snapV),...B}}MN.seen.set(k,rec)}
   if(isIP(cs.co)&&rec.pop==='ship')rec.wq=1;MN.recent.set(k,Date.now());MN.sc.push(rec);persist();render();popup(rec);showW(rec);metaPush();pushSoon()}
@@ -1002,7 +1003,8 @@ function popup(rec){const P=POP[rec.pop],r=rec.row;
 /* ---------- list ---------- */
 const fmtT=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return`${p(d.getDate())}-${p(d.getMonth()+1)}-${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`};
 const SC={active:'#16a34a',paused:'#d97706',done:'#2563eb'},SL={active:'● Scanning',paused:'⏸ Paused',done:'✔ Complete'};
-const ssCount=id=>{let n=0,sh=0,d=0;for(const r of MN.sc)if(r.s===id){if(r.pop==='dup')d++;else{n++;if(r.pop==='ship')sh++}}return[n,sh,d]};
+let _ssc=null,_ssn=-1;const ssCount=id=>{if(!_ssc||_ssn!==MN.sc.length){_ssn=MN.sc.length;_ssc=new Map();for(const r of MN.sc){if(!r.s)continue;let c=_ssc.get(r.s);if(!c)_ssc.set(r.s,c=[0,0,0]);if(r.pop==='dup')c[2]++;else{c[0]++;if(r.pop==='ship')c[1]++}}Promise.resolve().then(()=>{_ssc=null})}const c=_ssc.get(id);return c?c.slice():[0,0,0]};
+let _sidx=null,_sin=-1;const scIdx=r=>{if(!_sidx||_sin!==MN.sc.length){_sin=MN.sc.length;_sidx=new Map();MN.sc.forEach((x,i)=>_sidx.set(x,i));Promise.resolve().then(()=>{_sidx=null})}return _sidx.get(r)};
 function setSt(x,st){x.st=st;x.upd=Date.now();x.sy=0;if(st==='done')x.t1=Date.now();persist();pushSoon()}
 function activate(x){if(x.st==='done')return;MN.ses.filter(o=>o!==x&&o.st==='active'&&sameU(o.u,x.u)).forEach(o=>setSt(o,'paused'));setSt(x,'active')}
 function startSes(){const u=me(),co=courier(),ad=MN.ad;if(!u)return alert('Enter your name (scanner name) first');if(!co)return alert('Select the courier');if(!ad)return alert('Select (or add) the pickup address');
@@ -1059,9 +1061,9 @@ function render(){admUI();fillFilters();const f=fSel(),lv=$('#mn_lv').value,vw=M
   curBanner();
   MN.pick=new Set([...MN.pick].filter(id=>MN.ses.some(x=>x.id===id)));const ss=sesScope(),ps=pickSes();
   $('#mn_st').innerHTML='<tr><th><input type="checkbox" id="mn_sall" title="Tick all"'+(ss.length&&ss.every(x=>MN.pick.has(x.id))?' checked':'')+'></th><th>Date</th><th>Courier</th><th>Pickup address</th><th>Scanner</th><th title="Different AWBs scanned">Scans</th><th>Please Ship</th><th title="Extra times these AWBs were scanned again (Already Scanned)">Re-scans</th><th>Status</th><th></th></tr>'+ss.map(x=>{const[n,sh,dd]=ssCount(x.id);return`<tr><td><input type="checkbox" data-pk="${x.id}"${MN.pick.has(x.id)?' checked':''}></td><td>${x.d}</td><td>${esc(x.co)}</td><td>${esc(x.ad.slice(0,60))}</td><td>${esc(x.u)}${x.rd>1?' · Round '+x.rd:''}</td><td>${n}</td><td>${sh}</td><td>${dd}</td><td><span class="mnst" style="background:${SC[x.st]}">${SL[x.st]}</span></td><td>${x.st==='done'?'<span class="mu">🔒 Locked</span>':(x.st==='active'?`<button class="g" data-sa="pause" data-si="${x.id}">⏸ Pause</button>`:`<button class="g" data-sa="resume" data-si="${x.id}">▶ Resume</button>`)+`<button class="g" data-sa="done" data-si="${x.id}">✔ Complete</button>`}</td></tr>`}).join('');
-  const ch=chosen(),ng=new Set(ps.map(x=>x.d+'|'+x.co+'|'+x.ad)).size;$('#mn_sel').innerHTML=ps.length?`<b>✔ ${ps.length} session(s) ticked</b> — downloads use only these: ${ch.length} scans, ${ch.filter(r=>r.pop==='ship').length} Please Ship.${ng>1?` Manifest = <b>${ng} separate manifests</b> (one per date + courier + address) in one ZIP.`:''}`:`Nothing ticked — downloads use everything in the filters above (${ch.length} scans, ${ch.filter(r=>r.pop==='ship').length} Please Ship).`;
+  const cu=a=>a.filter(r=>r.pop!=='dup').length,ch=chosen(),ng=new Set(ps.map(x=>x.d+'|'+x.co+'|'+x.ad)).size;$('#mn_sel').innerHTML=ps.length?`<b>✔ ${ps.length} session(s) ticked</b> — downloads use only these: ${cu(ch)} scans, ${ch.filter(r=>r.pop==='ship').length} Please Ship${ch.length>cu(ch)?', '+(ch.length-cu(ch))+' re-scans':''}.${ng>1?` Manifest = <b>${ng} separate manifests</b> (one per date + courier + address) in one ZIP.`:''}`:`Nothing ticked — downloads use everything in the filters above (${cu(ch)} scans, ${ch.filter(r=>r.pop==='ship').length} Please Ship${ch.length>cu(ch)?', '+(ch.length-cu(ch))+' re-scans':''}).`;
   const pi=col('pay'),fi=col('fr'),L=vw.slice(-200).reverse(),wc=vw.some(r=>r.wq||r.w);
-  $('#mnt').innerHTML='<tr><th>#</th><th>Time</th><th>AWB</th><th>Result</th><th>Courier</th><th>By</th><th>Payment</th><th>Final Remark</th>'+(wc?'<th>Weight</th>':'')+'<th></th></tr>'+L.map(r=>{const n=MN.sc.indexOf(r)+1;return`<tr><td>${n}</td><td>${fmtT(r.t).slice(11)}</td><td>${esc(r.awb)}</td><td><span class="mnb" style="background:${POP[r.pop].c}">${esc(POP[r.pop].t)}</span></td><td>${esc(r.co)}</td><td>${esc(r.u)}</td><td>${(()=>{const w=rowOf(r);return w&&pi>=0?esc(tx(w[pi])):''})()}</td><td>${(()=>{const w=rowOf(r);return w&&fi>=0?esc(tx(w[fi])):''})()}</td>${wc?'<td>'+(r.w?r.w+' g':(r.wq?'⚠ missing':''))+'</td>':''}<td>${canDel(r)?`<button class="g" data-mnrm="${n-1}" title="Remove this wrong scan">✕</button>`:''}</td></tr>`}).join('')}
+  $('#mnt').innerHTML='<tr><th>#</th><th>Time</th><th>AWB</th><th>Result</th><th>Courier</th><th>By</th><th>Payment</th><th>Final Remark</th>'+(wc?'<th>Weight</th>':'')+'<th></th></tr>'+L.map(r=>{const n=scIdx(r)+1;return`<tr><td>${n}</td><td>${fmtT(r.t).slice(11)}</td><td>${esc(r.awb)}</td><td><span class="mnb" style="background:${POP[r.pop].c}">${esc(POP[r.pop].t)}</span></td><td>${esc(r.co)}</td><td>${esc(r.u)}</td><td>${(()=>{const w=rowOf(r);return w&&pi>=0?esc(tx(w[pi])):''})()}</td><td>${(()=>{const w=rowOf(r);return w&&fi>=0?esc(tx(w[fi])):''})()}</td>${wc?'<td>'+(r.w?r.w+' g':(r.wq?'⚠ missing':''))+'</td>':''}<td>${canDel(r)?`<button class="g" data-mnrm="${n-1}" title="Remove this wrong scan">✕</button>`:''}</td></tr>`}).join('')}
 $('#mnt').onclick=e=>{const b=e.target.closest('button[data-mnrm]');if(!b)return;const i=+b.dataset.mnrm,r=MN.sc[i];if(!r)return;if(!canDel(r))return alert('You can remove only your own scans while the session is not complete. Completed / saved data can be deleted by the admin only.');if(!confirm('Remove this scan ('+r.awb+')?'))return;MN.recent.delete(r.k);MN.sc.splice(i,1);rebuildSeen();persist();render();pushDel(r)};
 $('#mnin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const v=$('#mnin').value;$('#mnin').value='';doScan(v,'kb')}});
 $('#mngo').onclick=()=>{const v=$('#mnin').value;$('#mnin').value='';doScan(v,'kb');$('#mnin').focus()};
@@ -1075,9 +1077,9 @@ async function dropRecs(bad,ask){if(!bad.length)return alert('Nothing to remove.
   const set=new Set(bad);MN.sc=MN.sc.filter(r=>!set.has(r));rebuildSeen();MN.dall=1;persist();render();
   if(key()){try{for(let i=0;i<bad.length;i+=200){const id=(f.d==='*'?todayS():f.d)+'_'+rid();await api('add',{id,data:JSON.stringify(bad.slice(i,i+200).map(r=>({del:1,k:r.k,t:r.t})))});MN.chunks.add(id)}st('🧹 Removed '+bad.length+' re-scan entries on all devices')}catch(e){st('❌ '+esc(e.message))}}else st('🧹 Removed '+bad.length+' re-scan entries')}
 $('#mnclean').onclick=()=>{if(!ADM())return alert('Only the admin can do this.');const f=fSel(),bad=[],byK=new Map();MN.sc.forEach(r=>{let a=byK.get(r.k);if(!a)byK.set(r.k,a=[]);a.push(r)});
-  byK.forEach(a=>{a.sort((x,y)=>x.t<y.t?-1:x.t>y.t?1:0);for(let i=1;i<a.length;i++){const r=a[i],q=a[i-1];if(r.pop==='dup'&&(f.d==='*'||r.d===f.d)&&sameU(r.u,q.u)&&Date.parse(r.t)-Date.parse(q.t)<=10000)bad.push(r)}});
-  if(!bad.length)return alert('No accidental repeat reads found (same AWB, same scanner, within 10 seconds of the previous read).');
-  dropRecs(bad,'Remove '+bad.length+' accidental repeat reads (the same AWB read again by the same scanner within 10 seconds of the previous read)?\nThe first scan of every AWB stays.')};
+  byK.forEach(a=>{a.sort((x,y)=>x.t<y.t?-1:x.t>y.t?1:0);const fs=a.find(r=>r.pop!=='dup');if(!fs)return;for(const r of a)if(r.pop==='dup'&&r.s&&r.s===fs.s&&(f.d==='*'||r.d===f.d))bad.push(r)});
+  if(!bad.length)return alert('No accidental repeat reads found (the same AWB read again inside the same scanning session).');
+  dropRecs(bad,'Remove '+bad.length+' accidental repeat reads (the same AWB read again inside the SAME scanning session)?\nThe first scan of every AWB stays. Re-scans in a different session / day / by another scanner stay.')};
 $('#mnclean2').onclick=()=>{if(!ADM())return alert('Only the admin can do this.');const f=fSel(),bad=MN.sc.filter(r=>r.pop==='dup'&&(f.d==='*'||r.d===f.d));if(!bad.length)return alert('There are no re-scans in the selected date.');
   dropRecs(bad,'Remove ALL '+bad.length+' re-scan ("Already Scanned") entries of '+(f.d==='*'?'all dates':f.d)+'?\nFirst scans, Please Ship and the manifests are NOT affected.')};
 /* ---------- camera ---------- */
@@ -1114,13 +1116,17 @@ function pushSoon(){if(!key())return;clearTimeout(MN.syT);MN.syT=setTimeout(()=>
 async function push(){if(!key()||MN.sy)return;MN.sy=true;try{
   const ds=[...new Set(MN.sc.filter(r=>!r.sy).map(r=>r.d).concat(MN.ses.filter(x=>!x.sy).map(x=>x.d)))];
   for(const d of ds){const ss=MN.ses.filter(x=>!x.sy&&x.d===d),rr=MN.sc.filter(r=>!r.sy&&r.d===d),items=ss.map(x=>({ses:1,...x,sy:undefined})).concat(rr.map(r=>({...r,sy:undefined,row:undefined})));
-    for(let i=0;i<items.length;i+=60){const id=d+'_'+rid();await api('add',{id,data:JSON.stringify(items.slice(i,i+60))});MN.chunks.add(id)}
+    for(let i=0;i<items.length;i+=200){const id=d+'_'+rid();await api('add',{id,data:JSON.stringify(items.slice(i,i+200))});MN.chunks.add(id)}
     ss.forEach(x=>x.sy=1);rr.forEach(r=>r.sy=1);{const rs=new Set(rr);MN.sc.forEach((r,i)=>{if(rs.has(r))MN.dirty.add(Math.floor(i/PCH))})}}
   if(ds.length){persist();st('☁ Synced '+new Date().toLocaleTimeString())}}finally{MN.sy=false}}
 async function pushDel(r){if(!key())return;try{const id=(r.d||dateOf(r.t))+'_'+rid();await api('add',{id,data:JSON.stringify([{del:1,k:r.k,t:r.t}])});MN.chunks.add(id);persist()}catch(e){}}
 async function pull(){if(!key())return 0;const m=(await api('meta-get')).meta;if(m&&m.H&&!MN.H){MN.H=m.H;MN.fmt=m.fmt||{dc:[],cf:{}}}
   const ids=(await api('idx')).ids||[],have=new Set(MN.sc.map(r=>r.k+'|'+r.t));let add=0,ch=0;
-  for(const id of ids){if(MN.chunks.has(id))continue;const arr=JSON.parse((await api('get',{id})).data);MN.chunks.add(id);ch++;
+  const need=ids.filter(i=>!MN.chunks.has(i)),pre=new Map();
+  {const bs=[];for(let i=0;i<need.length;i+=25)bs.push(need.slice(i,i+25));let bi=0;
+   const wk=async()=>{while(bi<bs.length){const b=bs[bi++];let ok=0;try{const r=await api('get-many',{ids:b});for(const it of r.items||[])if(it.data!=null){pre.set(it.id,it.data);ok++}}catch(e){}}};
+   await Promise.all([wk(),wk(),wk()])}
+  for(const id of ids){if(MN.chunks.has(id))continue;const raw=pre.has(id)?pre.get(id):(await api('get',{id})).data;const arr=JSON.parse(raw);MN.chunks.add(id);ch++;
     for(const x of arr){if(x.clr){MN.tomb[x.d]={t:x.t,tn:x.tn};MN.sc=MN.sc.filter(r=>!(r.d===x.d&&r.t<=x.t));MN.ses=MN.ses.filter(z=>!(z.d===x.d&&(z.upd||0)<=x.tn));[...MN.chunks].filter(i=>i.startsWith(x.d+'_')).forEach(i=>MN.chunks.delete(i));have.clear();MN.sc.forEach(r=>have.add(r.k+'|'+r.t));continue}
       if(x.del){const j=MN.sc.findIndex(r=>r.k===x.k&&r.t===x.t);if(j>=0)MN.sc.splice(j,1);continue}
       if(x.ses){const{ses,...o}=x,l=MN.ses.find(z=>z.id===o.id),tb=MN.tomb[o.d];if(tb&&(o.upd||0)<=tb.tn)continue;if(!l)MN.ses.push({...o,sy:1});else if(l.st==='done'&&o.st!=='done'){}else if(o.st==='done'||(o.upd||0)>(l.upd||0))Object.assign(l,o,{sy:1});continue}
@@ -1402,7 +1408,11 @@ async function rtPush(){if(!key()||RT.sy)return;RT.sy=true;try{const ue=RT.list.
     for(let i=0;i<items.length;i+=50){const id=d+'_'+rid();await rapi('add',{id,data:JSON.stringify(items.slice(i,i+50))});RT.chunks.add(id)}ee.forEach(e=>e.sy=1);ss.forEach(x=>x.sy=1)}
   if(ds.length){rtPersist();rtSt('☁ Synced '+new Date().toLocaleTimeString())}}finally{RT.sy=false}}
 async function rtPull(){if(!key())return 0;const ids=(await rapi('idx')).ids||[];let ch=0;
-  for(const id of ids){if(RT.chunks.has(id))continue;const arr=JSON.parse((await rapi('get',{id})).data);RT.chunks.add(id);ch++;
+  const need=ids.filter(i=>!RT.chunks.has(i)),pre=new Map();
+  {const bs=[];for(let i=0;i<need.length;i+=25)bs.push(need.slice(i,i+25));let bi=0;
+   const wk=async()=>{while(bi<bs.length){const b=bs[bi++];try{const r=await rapi('get-many',{ids:b});for(const it of r.items||[])if(it.data!=null)pre.set(it.id,it.data)}catch(e){}}};
+   await Promise.all([wk(),wk(),wk()])}
+  for(const id of ids){if(RT.chunks.has(id))continue;const arr=JSON.parse(pre.has(id)?pre.get(id):(await rapi('get',{id})).data);RT.chunks.add(id);ch++;
     for(const x of arr){if(x.del){if(x.ses)RT.ses=RT.ses.filter(z=>z.id!==x.id);else{RT.list=RT.list.filter(e=>e.id!==x.id);RT.map.delete(x.id)}continue}
       if(x.ses){const{ses,...o}=x,l=RT.ses.find(z=>z.id===o.id);if(!l)RT.ses.push({...o,sy:1});else if(l.st==='done'&&o.st!=='done'){}else if(o.st==='done'||(o.upd||0)>(l.upd||0))Object.assign(l,o,{sy:1});continue}
       const l=RT.map.get(x.id);if(!l){x.sy=1;RT.list.push(x);RT.map.set(x.id,x)}else if((x.v||0)>(l.v||0))Object.assign(l,x,{sy:1})}}
@@ -1480,6 +1490,7 @@ $('#mn_user').value=AUTH.name();$('#mn_user').readOnly=true;$('#mn_user').title=
 window.addEventListener('beforeunload',()=>{});
 })();
 </script>
+<script src="club.js"></script>
 <script>
 /* ---------- apply the role: hide menus, Users & Roles tab ---------- */
 (function(){if(!AUTH.u)return;const esc=AUTH.esc;
@@ -1489,7 +1500,6 @@ window.addEventListener('beforeunload',()=>{});
   const nn=$('.navnote');if(nn&&!AUTH.can(1))nn.style.display='none';
   if(!AUTH.can(1)&&first)first.click();
   const ap=$('#admtop');if(ap){ap.style.display='';ap.textContent=(AUTH.u.admin?'👑 ':'👤 ')+AUTH.name()}
-  if(!AUTH.u.admin){const bc=$('#p'+11);if(bc)bc.remove()}
   /* ---- Users & Roles (admin) ---- */
   const U={menus:[],roles:[],users:[]};
   window.uxLoad=async function(){const p=$('#p11');if(!p)return;try{const j=await AUTH.api('list');U.menus=j.menus;U.roles=j.roles;U.users=j.users;uxDraw()}catch(e){p.innerHTML='<div class="card"><h3>👥 Users &amp; Roles</h3><div class="mu" style="color:#dc2626">'+esc(e.message)+'</div></div>'}};

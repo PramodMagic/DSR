@@ -18,6 +18,10 @@ module.exports = async (req, res) => {
       if (!okId) return res.status(400).json({ error: 'Bad id' });
       const d = await cmd(['GET', 'rto:c:' + b.id]); if (d == null) return res.status(404).json({ error: 'Chunk missing' }); return res.json({ data: d });
     }
+    if (b.op === 'get-many') {
+      const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).slice(0, 30); if (!ids.length || ids.some(x => !/^[A-Za-z0-9_-]{6,48}$/.test(x))) return res.status(400).json({ error: 'Bad id' });
+      const m = await cmd(['MGET', ...ids.map(x => 'rto:c:' + x)]); return res.json({ items: ids.map((x, i) => ({ id: x, data: m[i] })) });
+    }
     if (b.op === 'add') {
       if (!okId || typeof b.data !== 'string' || b.data.length > 900000) return res.status(400).json({ error: 'Bad chunk' });
       let arr; try { arr = JSON.parse(b.data); } catch (e) { return res.status(400).json({ error: 'Bad chunk' }); }

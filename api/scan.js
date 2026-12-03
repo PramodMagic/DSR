@@ -44,6 +44,10 @@ module.exports = async (req, res) => {
       if (!okId) return res.status(400).json({ error: 'Bad chunk' });
       const d = await cmd(['GET', 'scan:c:' + id]); if (d == null) return res.status(404).json({ error: 'Chunk missing' }); return res.json({ data: d });
     }
+    if (b.op === 'get-many') { // fast sync: several chunks in ONE request (one Redis MGET)
+      const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).slice(0, 30); if (!ids.length || ids.some(x => !/^[A-Za-z0-9_-]{1,80}$/.test(x))) return res.status(400).json({ error: 'Bad chunk' });
+      const r = await cmd(['MGET', ...ids.map(x => 'scan:c:' + x)]); return res.json({ items: ids.map((x, i) => ({ id: x, data: r[i] })) });
+    }
     if ((b.op === 'clear-date' || b.op === 'clear') && !isAdmin) return noAdmin();
     if (b.op === 'clear-date') { // delete the chunks of one date (ids are prefixed YYYY-MM-DD_)
       const d = String(b.d || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return res.status(400).json({ error: 'Bad date' });
