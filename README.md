@@ -166,3 +166,7 @@ One scan opens the whole order (all DSR rows with the same Marketplace Order ID:
 ## v43
 * RTO report now shows two visible tables: **User-wise report** (each user's totals) and **User + Day** (who scanned how much on which day). The Excel has the same tables. A normal user sees only his own rows; the admin sees everyone.
 * **Edit and delete of an RTO entry are admin-only** (✎ and ✕ appear only for the admin). A user who made a mistake asks the admin.
+
+## v44
+* RTO report: only ONE table on the screen by default (admin: user → day with a total per user; user: his own days). The day/week/month summary and the entries list appear when a filter is used (date, user, remark, bucket, short, search). The Excel download always contains everything.
+* "Scanning sessions" is collapsed by default; finished sessions with no entries are hidden; the admin can delete a session (🗑) together with its entries.
