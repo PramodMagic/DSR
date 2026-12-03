@@ -170,3 +170,6 @@ One scan opens the whole order (all DSR rows with the same Marketplace Order ID:
 ## v44
 * RTO report: only ONE table on the screen by default (admin: user → day with a total per user; user: his own days). The day/week/month summary and the entries list appear when a filter is used (date, user, remark, bucket, short, search). The Excel download always contains everything.
 * "Scanning sessions" is collapsed by default; finished sessions with no entries are hidden; the admin can delete a session (🗑) together with its entries.
+
+## v45
+* RTO report (admin): every row of the main table has **🗑 Delete** (that user's entries of that day) and every user's total row has **🗑 Delete all** (all the days shown by the filters). A confirmation shows how many entries will be removed.
