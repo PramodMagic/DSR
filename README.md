@@ -156,3 +156,9 @@ One scan opens the whole order (all DSR rows with the same Marketplace Order ID:
 * Admins are defined in Vercel: `ADMIN_USERS` = `Ravi=pass1;Amit=pass2` (or the old single `ADMIN_KEY`). Add `AUTH_SECRET` = a long random text (if missing, DSR_KEY is used). Redeploy after changing env vars. Upstash env vars are the same as before.
 * After 8 wrong passwords a user name is blocked for 15 minutes. Login stays for 12 hours.
 * New files: `api/auth.js`, `api/_auth.js` (keep both in the `api` folder).
+
+## v42 · RTO / Returns
+* **SHORT received:** every SKU line has a SHORT box (Remaining − Received). Default is Received = Saleable = remaining qty, so the user changes only when something is different. Short shows in the entries table, the totals, the day/week/month summary, the Excel (column + summary tables) and there is a filter "Only SHORT received". If the rest of the parcel arrives later, the earlier short disappears automatically.
+* **Layout:** the pause/complete banner and the scan box stay fixed at the top while the form is open; order info and SKU boxes are side by side; remark + account name in one row; press Enter in a quantity box to Submit. The name box is hidden (the login name is used).
+* **Pause / Resume / Complete:** buttons in the top banner and in the Sessions table. "Start / resume scanning" now resumes the user's last unfinished session even from an earlier day.
+* **User-wise report:** each user sees and downloads only his own entries (day / week / month summary, Excel); the admin sees all users and can download a ZIP with one Excel per user.
