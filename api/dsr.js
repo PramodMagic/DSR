@@ -1,24 +1,29 @@
 // Vercel serverless function (Hobby plan friendly): stores the DSR in Upstash Redis in small chunks.
 // Env vars (Vercel -> Settings -> Environment Variables):
 //   UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN  (or KV_REST_API_URL / KV_REST_API_TOKEN from the Vercel-Upstash integration)
-//   Login: users are created by the admin (see api/auth.js). Reading the saved DSR needs any menu; saving needs a DSR menu; clearing is admin-only.
-const A = require('./_auth');
-const { cmd, URL_, TOK } = A;
+//   DSR_KEY  = a long password you choose; the tool asks for it once.
+const crypto = require('crypto');
+const URL_ = () => process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+const TOK = () => process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+async function cmd(args) {
+  const r = await fetch(URL_(), { method: 'POST', headers: { Authorization: 'Bearer ' + TOK(), 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error(j.error || 'Upstash HTTP ' + r.status);
+  return j.result;
+}
 const keysOf = m => { const k = []; Object.entries((m && m.parts) || {}).forEach(([p, n]) => { const id = p === 'x' ? (m.xid || m.id) : m.id; for (let i = 0; i < n; i++) k.push(`dsr:${id}:${p}:${i}`) }); return k; };
 const delMany = async ks => { for (let i = 0; i < ks.length; i += 200) await cmd(['DEL', ...ks.slice(i, i + 200)]); };
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try {
     if (!URL_() || !TOK()) return res.status(500).json({ error: 'Upstash environment variables are missing in Vercel' });
-    const c = await A.ctx(req);
-    if (!c) return res.status(401).json({ error: 'Please log in again' });
+    const K = process.env.DSR_KEY;
+    if (!K) return res.status(500).json({ error: 'DSR_KEY environment variable is missing in Vercel' });
+    const k = String(req.headers['x-dsr-key'] || '');
+    if (k.length !== K.length || !crypto.timingSafeEqual(Buffer.from(k), Buffer.from(K))) return res.status(401).json({ error: 'Wrong access key' });
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const id = String(b.id || ''), part = String(b.part || ''), i = Number(b.i);
     const okChunk = /^\d{10,}$/.test(id) && /^[dx]$/.test(part) && Number.isInteger(i) && i >= 0 && i < 2000;
-    const W = c.canAny(A.DSR_WRITE);
-    if (['put', 'commit', 'gc'].includes(b.op) && !W) return res.status(403).json({ error: 'Your role cannot save the DSR' });
-    if (b.op === 'clear' && !c.admin) return res.status(403).json({ error: 'Only the admin can delete the saved DSR' });
-    if (!c.admin && !c.menus.size) return res.status(403).json({ error: 'No menu is assigned to your role' });
     if (b.op === 'meta') { const m = await cmd(['GET', 'dsr:meta']); return res.json({ meta: m ? JSON.parse(m) : null }); }
     if (b.op === 'put') {
       if (!okChunk || typeof b.data !== 'string' || b.data.length > 900000) return res.status(400).json({ error: 'Bad chunk' });

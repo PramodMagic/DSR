@@ -143,33 +143,3 @@ Return processing card (SKU, Order, Bucket, Status, Ordered / Received / Remaini
 
 ## v39 · RTO: merged orders
 One scan opens the whole order (all DSR rows with the same Marketplace Order ID: split parcels + multi-SKU merged), shows order qty and every SKU (Ordered / Received / Remaining), and the user enters Received, then Saleable / Non-saleable / Damage per SKU (Saleable + Non-saleable + Damage must equal Received). Entries are stored per SKU line; reports show Ordered and Received.
-
-
-## v40 · Login, users & roles (NEW)
-* One login for the whole tool (no separate "Admin login" per menu). The shared access key (DSR_KEY) is no longer typed by users.
-* **Only the admin creates users** (tab "👥 Users & Roles", visible to admins only). Nobody can create their own user.
-* **Roles** decide which menus a user can open (Master, Order Data, Invoice, FM Mile, Order Shipped, Last Mile, Report Dashboard, View & Download, Manifest Scan, RTO / Returns). The admin creates / edits roles with tick boxes and gives each user one role. Starter roles: DSR Operator, Scanner, RTO Operator, Viewer.
-* A user without a menu does not see it, and the server (api/dsr, api/scan, api/rto) refuses the data too.
-* **Delete / remove is admin-only**: deleting RTO entries, scan dates, saved addresses, clearing the saved DSR, users and roles. (A scanner can still remove his own single wrong scan while the session is open, as before.)
-* The user name of the scanner / RTO screens is the login name (locked).
-* Admin can disable, enable, delete a user and reset a password. Users can change their own password (click the name in the header).
-* Admins are defined in Vercel: `ADMIN_USERS` = `Ravi=pass1;Amit=pass2` (or the old single `ADMIN_KEY`). Add `AUTH_SECRET` = a long random text (if missing, DSR_KEY is used). Redeploy after changing env vars. Upstash env vars are the same as before.
-* After 8 wrong passwords a user name is blocked for 15 minutes. Login stays for 12 hours.
-* New files: `api/auth.js`, `api/_auth.js` (keep both in the `api` folder).
-
-## v42 · RTO / Returns
-* **SHORT received:** every SKU line has a SHORT box (Remaining − Received). Default is Received = Saleable = remaining qty, so the user changes only when something is different. Short shows in the entries table, the totals, the day/week/month summary, the Excel (column + summary tables) and there is a filter "Only SHORT received". If the rest of the parcel arrives later, the earlier short disappears automatically.
-* **Layout:** the pause/complete banner and the scan box stay fixed at the top while the form is open; order info and SKU boxes are side by side; remark + account name in one row; press Enter in a quantity box to Submit. The name box is hidden (the login name is used).
-* **Pause / Resume / Complete:** buttons in the top banner and in the Sessions table. "Start / resume scanning" now resumes the user's last unfinished session even from an earlier day.
-* **User-wise report:** each user sees and downloads only his own entries (day / week / month summary, Excel); the admin sees all users and can download a ZIP with one Excel per user.
-
-## v43
-* RTO report now shows two visible tables: **User-wise report** (each user's totals) and **User + Day** (who scanned how much on which day). The Excel has the same tables. A normal user sees only his own rows; the admin sees everyone.
-* **Edit and delete of an RTO entry are admin-only** (✎ and ✕ appear only for the admin). A user who made a mistake asks the admin.
-
-## v44
-* RTO report: only ONE table on the screen by default (admin: user → day with a total per user; user: his own days). The day/week/month summary and the entries list appear when a filter is used (date, user, remark, bucket, short, search). The Excel download always contains everything.
-* "Scanning sessions" is collapsed by default; finished sessions with no entries are hidden; the admin can delete a session (🗑) together with its entries.
-
-## v45
-* RTO report (admin): every row of the main table has **🗑 Delete** (that user's entries of that day) and every user's total row has **🗑 Delete all** (all the days shown by the filters). A confirmation shows how many entries will be removed.
