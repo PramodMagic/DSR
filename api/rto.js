@@ -1,33 +1,17 @@
-// RTO / Returns entries (Vercel serverless, Upstash Redis). Same env vars as the other APIs:
-//   UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN (or KV_REST_API_URL / KV_REST_API_TOKEN), DSR_KEY, ADMIN_KEY or ADMIN_USERS.
-// Anyone with the access key can add / edit entries (a newer version of the same entry wins); deleting an entry is admin-only.
-const crypto = require('crypto');
-const URL_ = () => process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-const TOK = () => process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-async function cmd(args) {
-  const r = await fetch(URL_(), { method: 'POST', headers: { Authorization: 'Bearer ' + TOK(), 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.error) throw new Error(j.error || 'Upstash HTTP ' + r.status);
-  return j.result;
-}
-const eq = (x, y) => x.length === y.length && crypto.timingSafeEqual(Buffer.from(x), Buffer.from(y));
+// RTO / Returns entries (Vercel serverless, Upstash Redis). Needs login + the "RTO / Returns" menu in the user's role.
+// Users with the menu can add / edit entries (a newer version of the same entry wins); deleting an entry is admin-only.
+const A = require('./_auth');
+const { cmd, URL_, TOK } = A;
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try {
     if (!URL_() || !TOK()) return res.status(500).json({ error: 'Upstash environment variables are missing in Vercel' });
-    const K = process.env.DSR_KEY;
-    if (!K) return res.status(500).json({ error: 'DSR_KEY environment variable is missing in Vercel' });
-    const k = String(req.headers['x-dsr-key'] || '');
-    if (!eq(k, K)) return res.status(401).json({ error: 'Wrong access key' });
+    const c = await A.ctx(req);
+    if (!c) return res.status(401).json({ error: 'Please log in again' });
+    if (!c.can('rto')) return res.status(403).json({ error: 'Your role has no access to RTO / Returns' });
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-    // admin identity (same rules as api/scan.js)
-    const AK = process.env.ADMIN_KEY, AU = process.env.ADMIN_USERS || '', ak = String(req.headers['x-admin-key'] || '');
-    let au = String(req.headers['x-admin-user'] || ''); try { au = decodeURIComponent(au); } catch (e) {} au = au.trim().slice(0, 40);
-    let adminName = null;
-    if (AU) { for (const p of AU.split(';')) { const i = p.indexOf('='); if (i < 1) continue; const n = p.slice(0, i).trim(), pw = p.slice(i + 1); if (n && pw && n.toLowerCase() === au.toLowerCase() && eq(ak, pw)) { adminName = n; break; } } }
-    else if (AK && eq(ak, AK)) adminName = au || 'Admin';
-    const isAdmin = !!adminName;
-    const audit = async (op, detail) => { try { await cmd(['LPUSH', 'scan:audit', JSON.stringify(Object.assign({ t: Date.now(), u: adminName, op }, detail || {}))]); await cmd(['LTRIM', 'scan:audit', 0, 499]); } catch (e) {} };
+    const isAdmin = c.admin, adminName = isAdmin ? c.name : null;
+    const audit = (op, detail) => A.audit(adminName, op, detail);
     const okId = /^[A-Za-z0-9_-]{6,48}$/.test(String(b.id || ''));
     if (b.op === 'idx') return res.json({ ids: (await cmd(['LRANGE', 'rto:idx', 0, -1])) || [] });
     if (b.op === 'get') {

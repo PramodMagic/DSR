@@ -143,3 +143,16 @@ Return processing card (SKU, Order, Bucket, Status, Ordered / Received / Remaini
 
 ## v39 · RTO: merged orders
 One scan opens the whole order (all DSR rows with the same Marketplace Order ID: split parcels + multi-SKU merged), shows order qty and every SKU (Ordered / Received / Remaining), and the user enters Received, then Saleable / Non-saleable / Damage per SKU (Saleable + Non-saleable + Damage must equal Received). Entries are stored per SKU line; reports show Ordered and Received.
+
+
+## v40 · Login, users & roles (NEW)
+* One login for the whole tool (no separate "Admin login" per menu). The shared access key (DSR_KEY) is no longer typed by users.
+* **Only the admin creates users** (tab "👥 Users & Roles", visible to admins only). Nobody can create their own user.
+* **Roles** decide which menus a user can open (Master, Order Data, Invoice, FM Mile, Order Shipped, Last Mile, Report Dashboard, View & Download, Manifest Scan, RTO / Returns). The admin creates / edits roles with tick boxes and gives each user one role. Starter roles: DSR Operator, Scanner, RTO Operator, Viewer.
+* A user without a menu does not see it, and the server (api/dsr, api/scan, api/rto) refuses the data too.
+* **Delete / remove is admin-only**: deleting RTO entries, scan dates, saved addresses, clearing the saved DSR, users and roles. (A scanner can still remove his own single wrong scan while the session is open, as before.)
+* The user name of the scanner / RTO screens is the login name (locked).
+* Admin can disable, enable, delete a user and reset a password. Users can change their own password (click the name in the header).
+* Admins are defined in Vercel: `ADMIN_USERS` = `Ravi=pass1;Amit=pass2` (or the old single `ADMIN_KEY`). Add `AUTH_SECRET` = a long random text (if missing, DSR_KEY is used). Redeploy after changing env vars. Upstash env vars are the same as before.
+* After 8 wrong passwords a user name is blocked for 15 minutes. Login stays for 12 hours.
+* New files: `api/auth.js`, `api/_auth.js` (keep both in the `api` folder).

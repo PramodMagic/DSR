@@ -1,35 +1,20 @@
-// Manifest Scan sync (Vercel Hobby + Upstash). Same env vars and DSR_KEY as api/dsr.js.
-// Non-admin may remove single scans (pure 'del' chunks, max 20); date deletes (clr / clear-date / clear) are admin-only (ADMIN_KEY).
+// Manifest Scan sync (Vercel Hobby + Upstash). Needs login + the "Manifest Scan" menu in the user's role.
+// Non-admin may remove single scans (pure 'del' chunks, max 20); date deletes (clr / clear-date / clear) are admin-only.
 // Stores small chunks of scan records so a scan done on a mobile can be downloaded later from a computer (and the other way round).
-const crypto = require('crypto');
-const URL_ = () => process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-const TOK = () => process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-async function cmd(args) {
-  const r = await fetch(URL_(), { method: 'POST', headers: { Authorization: 'Bearer ' + TOK(), 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.error) throw new Error(j.error || 'Upstash HTTP ' + r.status);
-  return j.result;
-}
+const A = require('./_auth');
+const { cmd, URL_, TOK } = A;
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try {
     if (!URL_() || !TOK()) return res.status(500).json({ error: 'Upstash environment variables are missing in Vercel' });
-    const K = process.env.DSR_KEY;
-    if (!K) return res.status(500).json({ error: 'DSR_KEY environment variable is missing in Vercel' });
-    const k = String(req.headers['x-dsr-key'] || '');
-    if (k.length !== K.length || !crypto.timingSafeEqual(Buffer.from(k), Buffer.from(K))) return res.status(401).json({ error: 'Wrong access key' });
+    const c = await A.ctx(req);
+    if (!c) return res.status(401).json({ error: 'Please log in again' });
+    if (!c.can('scan')) return res.status(403).json({ error: 'Your role has no access to Manifest Scan' });
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-    // Admins: ADMIN_USERS = "Ravi=password1;Amit=password2" (each admin has an own name + password), or the single ADMIN_KEY password (any admin name).
-    const AK = process.env.ADMIN_KEY, AU = process.env.ADMIN_USERS || '', ak = String(req.headers['x-admin-key'] || '');
-    let au = String(req.headers['x-admin-user'] || ''); try { au = decodeURIComponent(au); } catch (e) {} au = au.trim().slice(0, 40);
-    const eq = (x, y) => x.length === y.length && crypto.timingSafeEqual(Buffer.from(x), Buffer.from(y));
-    let adminName = null;
-    if (AU) { for (const p of AU.split(';')) { const i = p.indexOf('='); if (i < 1) continue; const n = p.slice(0, i).trim(), pw = p.slice(i + 1); if (n && pw && n.toLowerCase() === au.toLowerCase() && eq(ak, pw)) { adminName = n; break; } } }
-    else if (AK && eq(ak, AK)) adminName = au || 'Admin';
-    const isAdmin = !!adminName, configured = !!(AU || AK);
-    const noAdmin = () => res.status(403).json({ error: configured ? 'Only the admin can delete' : 'ADMIN_KEY (or ADMIN_USERS) environment variable is missing in Vercel (needed for admin)' });
-    const audit = async (op, detail) => { try { await cmd(['LPUSH', 'scan:audit', JSON.stringify(Object.assign({ t: Date.now(), u: adminName, op }, detail || {}))]); await cmd(['LTRIM', 'scan:audit', 0, 499]); } catch (e) {} };
-    if (b.op === 'admin-check') return isAdmin ? res.json({ ok: true, name: adminName }) : (configured ? res.status(403).json({ error: 'Wrong admin name or password' }) : noAdmin());
+    const isAdmin = c.admin, adminName = isAdmin ? c.name : null, configured = true;
+    const noAdmin = () => res.status(403).json({ error: 'Only the admin can delete' });
+    const audit = (op, detail) => A.audit(adminName, op, detail);
+    if (b.op === 'admin-check') return isAdmin ? res.json({ ok: true, name: adminName }) : noAdmin();
     if (b.op === 'audit-list') { if (!isAdmin) return noAdmin(); const l = (await cmd(['LRANGE', 'scan:audit', 0, 199])) || []; return res.json({ list: l.map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean) }); }
     const id = String(b.id || ''), okId = /^[A-Za-z0-9_-]{6,48}$/.test(id);
     if (b.op === 'meta-get') { const m = await cmd(['GET', 'scan:meta']); return res.json({ meta: m ? JSON.parse(m) : null }); }

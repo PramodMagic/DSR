@@ -169,8 +169,37 @@ table.rp tr.det:nth-child(even) td{background:var(--cd)}
 <div class="row">Column <select class="dsr" id="vc"></select> Value <select id="vv"></select> Search <input type="text" id="vq" placeholder="type anything"><button id="vb">Filter</button><button id="dl2">⬇ Download</button></div>
 <div id="vm" class="mu"></div><div class="sc"><table id="vt"></table></div></div></section>
 <section id="p8"></section><section id="p9"></section>
-<section id="p10"></section>
+<section id="p10"></section><section id="p11"></section>
 </main>
+<script>
+/* ---------- Login / roles (users are created by the admin only; see api/auth.js) ---------- */
+const AUTH=(()=>{const K='dsr_auth',MAP={1:'master',2:'order',4:'invoice',5:'fm',8:'shipped',3:'lastmile',6:'report',7:'view',9:'scan',10:'rto'},DSRW=['master','order','invoice','fm','shipped','lastmile','view'];
+  try{localStorage.removeItem('dsr_cloud_key')}catch(e){}
+  const get=()=>{for(const s of[localStorage,sessionStorage]){try{const o=JSON.parse(s.getItem(K)||'null');if(o&&o.t&&o.u)return{o,s}}catch(e){}}return null};
+  const clr=()=>{try{localStorage.removeItem(K);sessionStorage.removeItem(K)}catch(e){}};
+  const cur=get(),o=cur&&cur.o;
+  const A={t:o?o.t:'',u:o?o.u:null,role:o?o.role:'',
+    tok(){return A.t},name(){return A.u?A.u.name:''},
+    can(n){if(!A.u)return false;if(n===11)return !!A.u.admin;return !!A.u.admin||A.u.menus.includes(MAP[n])},
+    canDsr(){return !!A.u&&(A.u.admin||A.u.menus.some(m=>DSRW.includes(m)))},
+    async api(op,body){const r=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json','x-auth-token':A.t},body:JSON.stringify({op,...(body||{})})});let j={};try{j=await r.json()}catch(e){}
+      if(!r.ok){const e=new Error(j.error||('HTTP '+r.status+(r.status===404?' (api/auth not deployed: open the Vercel site)':'')));e.status=r.status;throw e}return j},
+    logout(){clr();location.reload()},
+    async check(){try{const j=await A.api('me');const sig=JSON.stringify([j.user.admin,j.user.menus.slice().sort(),j.role]);if(cur&&sig!==JSON.stringify([A.u.admin,A.u.menus.slice().sort(),A.role])){cur.o.u=j.user;cur.o.role=j.role;cur.s.setItem(K,JSON.stringify(cur.o));location.reload()}}catch(e){if(e.status===401||e.status===403){clr();location.reload()}}},
+    modal(h){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';d.innerHTML='<div style="background:var(--cd2,#fff);color:var(--tx,#111);border-radius:16px;padding:20px;max-width:380px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.4)">'+h+'</div>';document.body.append(d);return d},
+    profile(){const d=A.modal('<h3 style="margin:0 0 6px">'+(A.u.admin?'👑 ':'👤 ')+A.esc(A.u.name)+'</h3><div class="mu">Role: <b>'+A.esc(A.u.admin?'Admin':A.role)+'</b></div><div class="mu" style="margin:6px 0 10px">Menus: '+A.esc(A.u.admin?'all + Users & Roles':A.u.menus.join(', '))+'</div>'+(A.u.admin?'':'<label class="fld"><span>Change password</span><input id="pf_o" type="password" placeholder="Old password" autocomplete="current-password"><input id="pf_n" type="password" placeholder="New password (6+ characters)" autocomplete="new-password" style="margin-top:6px"></label><div id="pf_e" class="mu" style="min-height:18px"></div>')+'<div class="row"><button id="pf_lo">Log out</button>'+(A.u.admin?'':'<button class="g" id="pf_cp">Change password</button>')+'<button class="g" id="pf_x">Close</button></div>');
+      d.querySelector('#pf_x').onclick=()=>d.remove();d.querySelector('#pf_lo').onclick=()=>A.logout();
+      const cp=d.querySelector('#pf_cp');if(cp)cp.onclick=async()=>{const e=d.querySelector('#pf_e');try{await A.api('change-password',{op0:d.querySelector('#pf_o').value,np:d.querySelector('#pf_n').value});e.style.color='#16a34a';e.textContent='✅ Password changed'}catch(x){e.style.color='#dc2626';e.textContent=x.message}}},
+    esc:t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))};
+  if(!o){ // not logged in: block the page with the login box
+    const d=A.modal('<h3 style="margin:0 0 4px">📋 DSR Updater</h3><div class="mu" style="margin-bottom:10px">Log in with the user name and password given by your admin.</div><label class="fld"><span>User name</span><input id="lg_u" type="text" autocomplete="username" autofocus></label><label class="fld" style="margin-top:8px"><span>Password</span><input id="lg_p" type="password" autocomplete="current-password"></label><label class="mu" style="display:block;margin-top:8px"><input type="checkbox" id="lg_s" checked> Stay logged in on this device (12 hours)</label><div id="lg_e" class="mu" style="color:#dc2626;min-height:18px;margin-top:6px"></div><div class="row"><button id="lg_go">Login</button></div>');
+    d.style.background='var(--bg,#f3f5fb)';const q=x=>d.querySelector(x);
+    const go=async()=>{const u=q('#lg_u').value.trim(),p=q('#lg_p').value;if(!u||!p){q('#lg_e').textContent='Enter the user name and the password';return}q('#lg_go').disabled=true;q('#lg_e').textContent='';
+      try{const j=await A.api('login',{u,p});(q('#lg_s').checked?localStorage:sessionStorage).setItem(K,JSON.stringify({t:j.token,u:j.user,role:j.role}));location.reload()}catch(e){q('#lg_e').textContent=e.message;q('#lg_go').disabled=false}};
+    q('#lg_go').onclick=go;q('#lg_p').addEventListener('keydown',e=>{if(e.key==='Enter')go()});q('#lg_u').addEventListener('keydown',e=>{if(e.key==='Enter')q('#lg_p').focus()});
+  }else{setTimeout(A.check,1500);setInterval(A.check,300000)}
+  return A})();
+</script>
 <script src="fflate.min.js"></script><script src="core.js"></script>
 <script>
 const S={d:null,f:{},fo:{},ns:0,hist:[],miss:[]};
@@ -218,7 +247,7 @@ function fillDsr(){if(!S.d)return;$$('select.dsr').forEach(s=>{const o=s.value;s
 
 /* ---------- Tabs ---------- */
 [['Master',1,'📁'],['Order Data',2,'🧾'],['Invoice',4,'🧮'],['FM Mile',5,'✈️'],['Order Shipped',8,'📦'],['Last Mile',3,'🚚'],['Report Dashboard',6,'📊'],['View & Download',7,'⬇️']].forEach(([t,n,ic],i)=>{const b=document.createElement('button');b.innerHTML=`<span class="n">${i+1}</span><span class="t">${ic} ${t}</span>`;b.dataset.n=n;b.onclick=()=>show(n);$('#nav').append(b)});
-function show(n){$$('section').forEach((s,i)=>s.classList.toggle('on',i+1===n));$$('nav button').forEach(b=>b.classList.toggle('on',+b.dataset.n===n));
+function show(n){if(!AUTH.can(n))return;$$('section').forEach((s,i)=>s.classList.toggle('on',i+1===n));$$('nav button').forEach(b=>b.classList.toggle('on',+b.dataset.n===n));
   if(S.d){fillDsr();if(n===4||n===5)frChips('t'+n);if(n===7)vInit();if(n===6)rdInit()}}
 const FL={t8:'Shipped-orders file column',t2:'Order data column',t2u:'Order data column',t3:'Logistics file column',t4:'Invoice file column',t5:'FM file column'};
 const fb=(p,t,d,x)=>`<div class="card"><h3>${t}</h3><div class="mu hint">${d}</div><div class="row"><input type="file" id="${p}f" accept=".xlsx,.xlsm,.csv"> <label class="mu">Sheet <select id="${p}sh"><option value="-1">auto (largest sheet)</option></select></label> <label class="mu">Header row no. <input type="number" id="${p}hr" min="1" placeholder="auto" style="width:80px"></label><button class="g" id="${p}hb">Re-read</button></div><div id="${p}i" class="mu"></div></div>
@@ -727,17 +756,17 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
   $('#mi').innerHTML='💾 Saved DSR restored after refresh: <b>'+esc(S.d.name)+'</b> — '+S.d.rows.length.toLocaleString()+' rows, '+S.d.H.length+' columns. <button class="g" id="mclr">🗑 Remove saved DSR</button>';
   $('#cfg').classList.remove('off');refresh();S.cloudId=sv.cloudId||'';S.loadRev=S.rev;spDefaults();fxDefaults();rdDefaults();markDone(1);$('#mclr').onclick=async()=>{if(confirm('Remove the saved DSR from this browser?')){await DB.del('dsr');location.reload()}}}catch(e){console.warn('restore failed',e)}finally{window.__restored=true}})();
 /* ---------- Cloud save (Vercel /api/dsr -> Upstash) ---------- */
-(function(){const CK='dsr_cloud_key',key=()=>{try{return localStorage.getItem(CK)||''}catch(e){return ''}},st=h=>{const e=$('#cst');if(e)e.innerHTML=h;const t=$('#cltop');if(t)t.textContent=String(h).replace(/<[^>]+>/g,'').slice(0,70)};
+(function(){const CK='dsr_cloud_key',key=()=>AUTH.tok(),st=h=>{const e=$('#cst');if(e)e.innerHTML=h;const t=$('#cltop');if(t)t.textContent=String(h).replace(/<[^>]+>/g,'').slice(0,70)};
   const anchor=$('#mi').closest('.card')||$('#p1');
-  anchor.insertAdjacentHTML('afterend','<div class="card" id="cloud"><h3>☁ Cloud save (Vercel + Upstash)</h3><div class="row"><label class="mu">Access key <input type="password" id="ck" size="22" placeholder="DSR_KEY from Vercel"></label><button class="g" id="cks">Save key</button><button id="csv">☁ Save DSR to cloud</button><button class="g" id="cld">☁ Load DSR from cloud</button></div><div class="row"><label class="mu"><input type="checkbox" id="cau"> Save to cloud automatically when I download the final DSR (last step). Otherwise use the Save button whenever you want.</label><label class="mu"><input type="checkbox" id="cal" checked> Load / refresh the DSR from the cloud automatically (no need to press Load)</label><label class="mu"><input type="checkbox" id="clv"> Keep scanners updated: save the DSR to the cloud automatically 2 minutes after it changes</label><label class="mu"><input type="checkbox" id="cxl" checked> Also save the original Excel (needed for “keep original sheets” download)</label></div><div id="cst" class="mu"></div></div>');
+  anchor.insertAdjacentHTML('afterend','<div class="card" id="cloud"><h3>☁ Cloud save (Vercel + Upstash)</h3><div class="row"><span style="display:none"><input type="password" id="ck"></span><button class="g" id="cks">Check connection</button><button id="csv">☁ Save DSR to cloud</button><button class="g" id="cld">☁ Load DSR from cloud</button></div><div class="row"><label class="mu"><input type="checkbox" id="cau"> Save to cloud automatically when I download the final DSR (last step). Otherwise use the Save button whenever you want.</label><label class="mu"><input type="checkbox" id="cal" checked> Load / refresh the DSR from the cloud automatically (no need to press Load)</label><label class="mu"><input type="checkbox" id="clv"> Keep scanners updated: save the DSR to the cloud automatically 2 minutes after it changes</label><label class="mu"><input type="checkbox" id="cxl" checked> Also save the original Excel (needed for “keep original sheets” download)</label></div><div id="cst" class="mu"></div></div>');
   $('#ck').value=key();try{$('#clv').checked=localStorage.getItem('dsr_cloud_live')==='1'}catch(e){}$('#clv').onchange=()=>{try{localStorage.setItem('dsr_cloud_live',$('#clv').checked?'1':'0')}catch(e){}};setInterval(()=>{if($('#clv').checked&&S.d&&key()&&S.rev!==S.savedRev&&Date.now()-(S.revT||0)>120000&&window.cloudSave)window.cloudSave(true)},20000);try{$('#cau').checked=localStorage.getItem('dsr_cloud_auto')!=='0'}catch(e){}$('#cau').onchange=()=>{try{localStorage.setItem('dsr_cloud_auto',$('#cau').checked?'1':'0')}catch(e){}};
-  async function api(op,body){const r=await fetch('/api/dsr',{method:'POST',headers:{'Content-Type':'application/json','x-dsr-key':key()},body:JSON.stringify({op,...(body||{})})});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('HTTP '+r.status+(r.status===404?' (api/dsr not deployed — open the Vercel site, not a local file)':'')));return j}
+  async function api(op,body){const r=await fetch('/api/dsr',{method:'POST',headers:{'Content-Type':'application/json','x-auth-token':key()},body:JSON.stringify({op,...(body||{})})});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('HTTP '+r.status+(r.status===404?' (api/dsr not deployed — open the Vercel site, not a local file)':'')));return j}
   const gz=b=>new Response(b.stream().pipeThrough(new CompressionStream('gzip'))).blob(),gunz=b=>new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).text(),
     b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b)}),unb64=t=>fetch('data:application/octet-stream;base64,'+t).then(r=>r.blob());
   async function putBlob(id,part,blob,label){const SZ=450000,n=Math.max(1,Math.ceil(blob.size/SZ));for(let i=0;i<n;i++){st(`⏳ ${label}: part ${i+1} / ${n}`);await api('put',{id,part,i,data:await b64(blob.slice(i*SZ,(i+1)*SZ))})}return n}
   async function getBlob(id,part,n,label){const a=[];for(let i=0;i<n;i++){st(`⏳ ${label}: part ${i+1} / ${n}`);a.push(await unb64((await api('get',{id,part,i})).data))}return new Blob(a)}
   let busy=false;
-  window.cloudSave=async function(auto){if(busy||!S.d)return;if(!key()){if(auto)return st('ℹ Not saved to the cloud yet: enter the access key above and press Save DSR to cloud');return alert('Enter the access key first (the DSR_KEY you set in Vercel)')}busy=true;
+  window.cloudSave=async function(auto){if(busy||!S.d)return;if(!key()){if(auto)return st('ℹ Not saved to the cloud yet: press Save DSR to cloud');return alert('Enter the access key first (the DSR_KEY you set in Vercel)')}busy=true;
     try{st('⏳ Preparing…');const id=String(Date.now()),js=JSON.stringify({d:S.d,ns:S.ns||0},function(k,v){const o=this[k];return o instanceof Date?{__d:o.getTime()}:v}),blob=await gz(new Blob([js])),parts={};
       parts.d=await putBlob(id,'d',blob,'DSR data');let note='',xid='',sx=0,old=null;
       try{old=(await api('meta')).meta}catch(e){}
@@ -749,7 +778,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
       S.cloudId=id;S.loadRev=S.rev;S.savedRev=S.rev;api('gc').catch(()=>{});
       st(`✅ Saved to cloud ${new Date().toLocaleString()} — ${S.d.rows.length.toLocaleString()} rows, ${(blob.size/1048576).toFixed(1)} MB data${sx?' + '+(sx/1048576).toFixed(1)+' MB original Excel':''}${old?'. The previous cloud copy was replaced':''}${note}`)}
     catch(e){st('❌ Cloud save failed: '+esc(e.message))}busy=false};
-  async function cloudLoad(opt){opt=opt&&!(opt instanceof Event)?opt:{};try{if(!key())return alert('Enter the access key first');const m=(await api('meta')).meta;if(!m)return alert('Nothing is saved in the cloud yet');if(S.d&&!opt.silent&&!confirm('This replaces the DSR that is open now. Continue?'))return;
+  async function cloudLoad(opt){opt=opt&&!(opt instanceof Event)?opt:{};try{if(!key())return alert('Please log in again');const m=(await api('meta')).meta;if(!m)return alert('Nothing is saved in the cloud yet');if(S.d&&!opt.silent&&!confirm('This replaces the DSR that is open now. Continue?'))return;
     const d=JSON.parse(await gunz(await getBlob(m.id,'d',m.parts.d,'DSR data')),(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===1&&'__d' in v?new Date(v.__d):v);
     S.mfile=m.parts.x&&!opt.skipX?new File([await getBlob(m.xid||m.id,'x',m.parts.x,'Original Excel')],m.fname||'DSR.xlsx'):(S.mfile&&m.fname===S.mfile.name&&m.fsize===S.mfile.size?S.mfile:null);
     S.d=d.d;S.ns=d.ns||0;S.hist=[];S.f={};S.fo={};S.rdAdded=false;rdStatus();resetSteps();fillDsr();
@@ -769,7 +798,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
   const askKey=()=>{if(key())return true;const k=prompt('Enter the access key (the DSR_KEY you set in Vercel):');if(k&&k.trim()){try{localStorage.setItem(CK,k.trim())}catch(e){}$('#ck').value=k.trim();return true}return false};
   $('#tsave').onclick=()=>{if(!S.d)return alert('Upload the DSR first');if(askKey())window.cloudSave()};$('#tload').onclick=()=>{if(askKey())cloudLoad()};
   $('#csv').onclick=()=>window.cloudSave();$('#cld').onclick=cloudLoad;
-  $('#cks').onclick=async()=>{try{localStorage.setItem(CK,$('#ck').value.trim())}catch(e){}try{const m=(await api('meta')).meta;st(m?`✅ Connected. Cloud copy: <b>${esc(m.name)}</b>, ${m.rows.toLocaleString()} rows, saved ${new Date(m.savedAt).toLocaleString()}`:'✅ Connected. Nothing saved in the cloud yet')}catch(e){st('❌ '+esc(e.message))}};
+  $('#cks').onclick=async()=>{try{const m=(await api('meta')).meta;st(m?`✅ Connected. Cloud copy: <b>${esc(m.name)}</b>, ${m.rows.toLocaleString()} rows, saved ${new Date(m.savedAt).toLocaleString()}`:'✅ Connected. Nothing saved in the cloud yet')}catch(e){st('❌ '+esc(e.message))}};
   if(key())api('meta').then(r=>{const m=r.meta;if(m)st(`☁ Cloud copy found: <b>${esc(m.name)}</b>, ${m.rows.toLocaleString()} rows, saved ${new Date(m.savedAt).toLocaleString()}`)}).catch(()=>{})})();
 /* ---------- Language (default English) ---------- */
 const I18N={hi:{"Master": "मास्टर", "Order Data": "ऑर्डर डेटा", "Invoice": "इनवॉइस", "FM Mile": "FM माइल", "Last Mile": "लास्ट माइल", "Report Dashboard": "रिपोर्ट डैशबोर्ड", "View & Download": "देखें और डाउनलोड", "↩ Undo": "↩ वापस", "⚙ Options": "⚙ विकल्प", "🔄 Update Order Data": "🔄 ऑर्डर डेटा अपडेट", "⬇ Download DSR": "⬇ DSR डाउनलोड", "📊 Report Dashboard": "📊 रिपोर्ट डैशबोर्ड", "📊 Create Reports (add all to DSR)": "📊 रिपोर्ट बनाएं (सभी DSR में जोड़ें)", "✖ Remove from DSR": "✖ DSR से हटाएं", "⬇ Export details (this report)": "⬇ विवरण एक्सपोर्ट (यह रिपोर्ट)", "View": "व्यू", "Month wise": "महीना-वार", "Week wise": "हफ्ता-वार", "Date wise": "तारीख-वार", "Month + Week + Date": "महीना + हफ्ता + तारीख", "Month Wise": "महीना-वार", "Week Wise": "हफ्ता-वार", "Date Wise": "तारीख-वार", "Total": "कुल", "Fill now": "अभी भरें", "Filter": "फ़िल्टर", "⬇ Download": "⬇ डाउनलोड", "Re-read": "दोबारा पढ़ें", "+ Add": "+ जोड़ें", "View DSR (Excel-like filter)": "DSR देखें (Excel जैसा फ़िल्टर)", "📁 Step 1 · Master DSR upload": "📁 स्टेप 1 · मास्टर DSR अपलोड", "Warehouse": "वेयरहाउस", "Payment Status": "पेमेंट स्टेटस", "Final Remark": "फाइनल रिमार्क", "Remark": "रिमार्क", "Process By column": "Process By कॉलम", "Order Date column": "ऑर्डर डेट कॉलम", "Username column": "Username कॉलम", "1 · Active Orders": "1 · एक्टिव ऑर्डर", "2 · Shipments Dispatched": "2 · भेजे गए शिपमेंट", "3 · Shipments Delivered": "3 · डिलीवर शिपमेंट", "4 · Shipments RTO": "4 · RTO शिपमेंट", "5 · China Not Process": "5 · चाइना नॉट प्रोसेस", "6 · FM Mile Report": "6 · FM माइल रिपोर्ट", "7 · OneStopBulk Report": "7 · OneStopBulk रिपोर्ट"},zh:{"Master": "主文件", "Order Data": "订单数据", "Invoice": "发票", "FM Mile": "头程", "Last Mile": "末端配送", "Report Dashboard": "报表看板", "View & Download": "查看与下载", "↩ Undo": "↩ 撤销", "⚙ Options": "⚙ 选项", "🔄 Update Order Data": "🔄 更新订单数据", "⬇ Download DSR": "⬇ 下载DSR", "📊 Report Dashboard": "📊 报表看板", "📊 Create Reports (add all to DSR)": "📊 生成报表（全部加入DSR）", "✖ Remove from DSR": "✖ 从DSR移除", "⬇ Export details (this report)": "⬇ 导出明细（本报表）", "View": "视图", "Month wise": "按月", "Week wise": "按周", "Date wise": "按日", "Month + Week + Date": "月+周+日", "Month Wise": "按月", "Week Wise": "按周", "Date Wise": "按日", "Total": "合计", "Fill now": "立即填充", "Filter": "筛选", "⬇ Download": "⬇ 下载", "Re-read": "重新读取", "+ Add": "+ 添加", "View DSR (Excel-like filter)": "查看DSR（类Excel筛选）", "📁 Step 1 · Master DSR upload": "📁 步骤1 · 上传主DSR", "Warehouse": "仓库", "Payment Status": "付款状态", "Final Remark": "最终备注", "Remark": "备注", "1 · Active Orders": "1 · 活跃订单", "2 · Shipments Dispatched": "2 · 已发货", "3 · Shipments Delivered": "3 · 已送达", "4 · Shipments RTO": "4 · RTO退回", "5 · China Not Process": "5 · 中国未处理", "6 · FM Mile Report": "6 · 头程报表", "7 · OneStopBulk Report": "7 · OneStopBulk报表"}};let LG='en';const ORIG=new WeakMap();let trT=0;
@@ -795,7 +824,7 @@ const SHIPSET=new Set([PH.B9,PH.DP,'FM Intrasit',PH.INP,PH.NPC,'Reached AT India
 const SHIPPED=new Set(['Last Mile Intrasit','Delivered to end buyer'].map(canon));
 const MN={sc:[],ses:[],tomb:{},seen:new Map(),camT:new Map(),recent:new Map(),dirty:new Set(),H:null,fmt:{dc:[],cf:{}},bid:'',chunks:new Set(),idx:null,cam:null,last:{v:'',t:0},tm:0,syT:0,sy:false};
 const LS={g(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const key=()=>{try{return localStorage.getItem('dsr_cloud_key')||''}catch(e){return ''}};
+const key=()=>AUTH.tok();
 
 /* ---------- UI ---------- */
 const css=document.createElement('style');css.textContent=`
@@ -821,7 +850,7 @@ $('#p9').innerHTML=`
 <div class="card"><h3>📷 Manifest Scan</h3>
 <div class="mu hint">Scan the AWB of every packet. The pop-up comes from the DSR (Payment Status + Final Remark + User Name). Everything scanned is saved on this device and can be downloaded any time as one Excel (separate sheet for each pop-up) and as the Courier Manifest (Please Ship only). Works with a USB/Bluetooth scanner, the keyboard, and the mobile camera (Chrome on Android).</div>
 <div id="mnwarn" class="row"></div>
-<div class="row"><input type="password" id="mnkey" placeholder="Access key (DSR_KEY)" size="18"><button id="mnkb">☁ Save key &amp; load DSR from cloud</button></div><div class="mu" id="mnld"></div>
+<div class="row"><button id="mnkb">☁ Load DSR from cloud</button></div><div class="mu" id="mnld"></div>
 <details class="sec"><summary>⚙ DSR columns used for scanning (auto-selected by name — check once)</summary><div class="in"><div class="grid5">
 <label class="fld"><span>AWB / Tracking Number</span><select class="mns" id="mn_awb"></select></label>
 <label class="fld"><span>Payment Status</span><select class="mns" id="mn_pay"></select></label>
@@ -866,7 +895,7 @@ $('#p9').innerHTML=`
 <h4 style="margin:10px 0 4px">Sessions <span class="mu" style="font-weight:400">— tick the sessions you want in the download</span></h4><div class="row"><button class="g" id="mn_pall">☑ Select all (as per the filters above)</button><button class="g" id="mn_pclr">☐ Clear selection</button></div><div class="mu" id="mn_sel"></div><div class="sc" style="max-height:34vh"><table class="mnt" id="mn_st"></table></div><div class="mu hint">Scans = different AWBs scanned. Re-scans = extra times the same AWBs were scanned again ("Already Scanned"); one AWB can be re-scanned many times, so Re-scans can be bigger than Scans. Re-scans never change Please Ship or the manifest.</div>
 <div class="row"><button class="big" id="mnxl">⬇ Complete Excel (sheet per pop-up)</button><button class="big" id="mnmf">⬇ Manifest (Please Ship)</button></div>
 <div class="row"><button class="g" id="mnsy">☁ Sync scans (cloud)</button><button class="g" id="mndel">🗑 Delete selected date's scans</button><button class="g" id="mnclean" title="Same AWB read again by the same scanner within 10 seconds of the previous read">🧹 Remove accidental repeat reads</button><button class="g" id="mnclean2" title="Removes every Already Scanned entry of the selected date; first scans stay">🧹 Remove ALL re-scans (selected date)</button><span class="mu" id="mnsyst"></span></div>
-<div class="mu hint">Complete Excel = the selected date (all or one courier / address). Manifest = ONE date + ONE courier + ONE pickup address only, so no other courier's data comes in. Scans made on the mobile reach the computer automatically (this tab refreshes every 15 seconds; or press Sync). Save the access key on both devices (Step 1 → Cloud save).</div>
+<div class="mu hint">Complete Excel = the selected date (all or one courier / address). Manifest = ONE date + ONE courier + ONE pickup address only, so no other courier's data comes in. Scans made on the mobile reach the computer automatically (this tab refreshes every 15 seconds; or press Sync). Log in on both devices.</div>
 </div>`;
 
 const nb=document.createElement('button');nb.innerHTML='<span class="n">9</span><span class="t">📷 Manifest Scan</span>';nb.dataset.n=9;nb.onclick=()=>{show(9);mnOpen()};$('#nav').append(nb);
@@ -922,8 +951,8 @@ const snapV=v=>v instanceof Date?v.getTime()/86400000+25569:(v&&typeof v==='obje
 const rebuildSeen=()=>{MN.seen=new Map();MN.sc.forEach(r=>{if(r.pop!=='dup'&&!MN.seen.has(r.k))MN.seen.set(r.k,r)})};
 const dateOf=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())};
 const todayS=()=>dateOf(new Date().toISOString());
-const ADMS=()=>{try{const o=JSON.parse(localStorage.getItem('mn_adm')||sessionStorage.getItem('mn_adm')||'null');if(!o||!o.k||Date.now()>o.x){localStorage.removeItem('mn_adm');sessionStorage.removeItem('mn_adm');return null}return o}catch(e){return null}};
-const ADM=()=>{const o=ADMS();return o?o.k:''},ADU=()=>{const o=ADMS();return o?o.u:''};
+const ADMS=()=>AUTH.u&&AUTH.u.admin?{u:AUTH.u.name,k:AUTH.tok()}:null;
+const ADM=()=>ADMS()?AUTH.tok():'',ADU=()=>AUTH.u?AUTH.u.name:'';
 const hsh=x=>{let h=5381;for(let i=0;i<x.length;i++)h=((h<<5)+h+x.charCodeAt(i))>>>0;return h.toString(36)};
 const sidOf=(d,co,ad,u)=>hsh((d+'|'+co+'|'+ad+'|'+u).toLowerCase());
 const me=()=>($('#mn_user').value||'').trim();
@@ -941,7 +970,7 @@ function saveW(){const rec=MN.wrec;if(!rec)return;const v=parseFloat($('#mnw').v
   rec.w=g;rec.v=Date.now();rec.sy=0;persist();pushSoon();$('#mnwt').style.display='none';MN.wrec=null;render();$('#mnin').focus()}
 $('#mnws').onclick=saveW;$('#mnwk').onclick=()=>{$('#mnwt').style.display='none';MN.wrec=null;$('#mnin').focus()};$('#mnw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveW()}});
 function doScan(raw,src){const awb=String(raw||'').trim();if(!awb)return;
-  if(!S.d||col('awb')<0||col('pay')<0||col('fr')<0){const m=!S.d?'DSR is not loaded. Save the access key above and press "Load DSR from cloud" (or upload the Master in Step 1).':'Select the AWB, Payment Status and Final Remark columns first (⚙ DSR columns used for scanning).';
+  if(!S.d||col('awb')<0||col('pay')<0||col('fr')<0){const m=!S.d?'DSR is not loaded. Press "Load DSR from cloud" (or upload the Master in Step 1).':'Select the AWB, Payment Status and Final Remark columns first (⚙ DSR columns used for scanning).';
     $('#mnlast').innerHTML=box('#dc2626',m,'Scanned: '+esc(awb)+' (not saved)');beep('na');say('nodsr');return}
   const cs=cur();if(!cs){const p=me()&&MN.ses.some(x=>sameU(x.u,me())&&x.st==='paused');
     $('#mnlast').innerHTML=box('#dc2626',p?'Scanning is paused':'No active scanning session',(p?'Press ▶ Resume in ① (or in the Sessions list).':'Enter your name, choose courier + pickup address and press ▶ Start scanning (①).')+' Scanned: '+esc(awb)+' (not saved)');beep('na');say('nosess');return}
@@ -1015,24 +1044,14 @@ $('#mn_pall').onclick=()=>{sesScope().forEach(x=>MN.pick.add(x.id));render()};$(
 const sesOf=r=>MN.ses.find(x=>x.id===r.s);
 const canDel=r=>!!ADM()||!!(me()&&sameU(r.u,me())&&!(sesOf(r)&&sesOf(r).st==='done'));
 function admUI(){const o=ADMS(),a=!!o;MN.adm=a;try{if(window.__rtReady)rtRender()}catch(e){}const bt=$('#admtop');
-  $('#mn_admin').textContent=a?'🔒 Log out ('+o.u+')':'👑 Admin login';$('#mn_admst').textContent=a?'👑 Admin: '+o.u+' — delete is allowed':'🔒 Admin-only: delete dates, addresses and completed scans (you can still remove your own wrong scan)';
+  $('#mn_admin').textContent='🔒 Log out ('+AUTH.name()+')';$('#mn_admst').textContent=a?'👑 Admin: '+o.u+' — delete is allowed':'🔒 Admin-only: delete dates, addresses and completed scans (you can still remove your own wrong scan)';
   $('#mn_addl').style.display=a?'':'none';$('#mndel').style.display=a?'':'none';$('#mnclean').style.display=a?'':'none';$('#mnclean2').style.display=a?'':'none';$('#mn_admlog').style.display=a?'':'none';
-  if(bt){bt.textContent=a?'👑 '+o.u:'👑 Admin';bt.classList.toggle('on',a)}}
-function admLogout(){try{localStorage.removeItem('mn_adm');sessionStorage.removeItem('mn_adm')}catch(e){}admUI();render()}
-function admModal(){if(!key())return alert('Save the access key first (Step 1 → Cloud save).');
-  const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
-  d.innerHTML=`<div style="background:var(--cd2,#fff);color:var(--tx,#111);border-radius:16px;padding:20px;max-width:380px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.4)"><h3 style="margin:0 0 10px">👑 Admin login</h3><label class="fld"><span>Admin name</span><input id="am_u" type="text" autocomplete="username" value="${esc(LS.g('mn_admu',''))}"></label><label class="fld" style="margin-top:8px"><span>Password</span><input id="am_p" type="password" autocomplete="current-password"></label><label class="mu" style="display:block;margin-top:8px"><input type="checkbox" id="am_s" checked> Stay logged in on this device (12 hours)</label><div id="am_e" class="mu" style="color:#dc2626;min-height:18px;margin-top:6px"></div><div class="row"><button id="am_go">Login</button><button class="g" id="am_x">Cancel</button></div></div>`;
-  document.body.append(d);const q=x=>d.querySelector(x);q(q('#am_u').value?'#am_p':'#am_u').focus();
-  const go=async()=>{const u=q('#am_u').value.trim(),p=q('#am_p').value;if(!u||!p){q('#am_e').textContent='Enter the admin name and the password';return}
-    const stg=q('#am_s').checked?localStorage:sessionStorage,rec={u,k:p,x:Date.now()+12*3600e3};q('#am_go').disabled=true;
-    try{stg.setItem('mn_adm',JSON.stringify(rec));const r=await api('admin-check');rec.u=r.name||u;stg.setItem('mn_adm',JSON.stringify(rec));LS.s('mn_admu',rec.u);d.remove();admUI();render()}
-    catch(e){try{localStorage.removeItem('mn_adm');sessionStorage.removeItem('mn_adm')}catch(x){}q('#am_e').textContent=e.message;q('#am_go').disabled=false}};
-  q('#am_go').onclick=go;q('#am_x').onclick=()=>d.remove();q('#am_p').addEventListener('keydown',e=>{if(e.key==='Enter')go()})}
-const admClick=()=>{if(ADMS()){if(confirm('Log out the admin ('+ADU()+')?'))admLogout()}else admModal()};
-$('#mn_admin').onclick=admClick;$('#admtop').onclick=admClick;
+  if(bt){bt.textContent=(a?'👑 ':'👤 ')+AUTH.name();bt.classList.toggle('on',a)}}
+function admLogout(){AUTH.logout()}
+$('#mn_admin').onclick=()=>AUTH.profile();$('#admtop').onclick=()=>AUTH.profile();
 $('#mn_admlog').onclick=async()=>{try{const L=(await api('audit-list')).list||[];const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
   d.innerHTML=`<div style="background:var(--cd2,#fff);color:var(--tx,#111);border-radius:16px;padding:18px;max-width:900px;width:100%;max-height:85vh;display:flex;flex-direction:column"><h3 style="margin:0 0 8px">📜 Admin log (latest 200)</h3><div class="sc" style="overflow:auto"><table class="mnt"><tr><th>Time</th><th>Admin</th><th>Action</th><th>Details</th></tr>${L.map(x=>{const{t,u,op,...r}=x;return`<tr><td>${new Date(t).toLocaleString()}</td><td>${esc(u||'')}</td><td>${esc(op)}</td><td>${esc(JSON.stringify(r).slice(0,160))}</td></tr>`}).join('')||'<tr><td colspan="4">Nothing yet</td></tr>'}</table></div><div class="row"><button class="g" id="al_x">Close</button></div></div>`;document.body.append(d);d.querySelector('#al_x').onclick=()=>d.remove()}catch(e){alert(e.message)}};
-setTimeout(()=>{if(ADMS()&&key())api('admin-check').then(r=>{const o=ADMS();if(o){o.x=Date.now()+12*3600e3;o.u=r.name||o.u;(localStorage.getItem('mn_adm')?localStorage:sessionStorage).setItem('mn_adm',JSON.stringify(o))}admUI()}).catch(e=>{if(/admin|password/i.test(e.message))admLogout()})},1500);
+setTimeout(admUI,300);
 function fitLog(){const t=$('#mnt'),w=$('#mnlog');if(!t||!w)return;const r=t.rows;if(r.length<=4){w.style.maxHeight='none';return}let h=0;for(let i=0;i<4;i++)h+=r[i].offsetHeight;if(h>20)w.style.maxHeight=(h+2)+'px'}
 try{new ResizeObserver(()=>fitLog()).observe($('#mnt'))}catch(e){}
 function render(){admUI();fillFilters();const f=fSel(),lv=$('#mn_lv').value,vw=MN.sc.filter(r=>(f.d==='*'||r.d===f.d)&&(lv==='all'||(me()&&sameU(r.u,me())))),c={};vw.forEach(r=>c[r.pop]=(c[r.pop]||0)+1);
@@ -1087,7 +1106,7 @@ async function restore(){try{if(MN.sc.length||MN.ses.length)return;const meta=aw
   MN.pl=meta?MN.sc.length:0;MN.pn=meta?meta.n:0;if(!meta){MN.dall=1;persist();setTimeout(()=>DB.del('mnscan').catch(()=>{}),6000)}render()}catch(e){}}
 
 /* ---------- cloud sync (api/scan.js) ---------- */
-async function api(op,body){const r=await fetch('/api/scan',{method:'POST',headers:{'Content-Type':'application/json','x-dsr-key':key(),'x-admin-key':ADM(),'x-admin-user':encodeURIComponent(ADU())},body:JSON.stringify({op,...(body||{})})});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('HTTP '+r.status+(r.status===404?' (api/scan not deployed — open the Vercel site)':'')));return j}
+async function api(op,body){const r=await fetch('/api/scan',{method:'POST',headers:{'Content-Type':'application/json','x-auth-token':key()},body:JSON.stringify({op,...(body||{})})});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('HTTP '+r.status+(r.status===404?' (api/scan not deployed — open the Vercel site)':'')));return j}
 const st=h=>$('#mnsyst').innerHTML=h;
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 let metaT=0;function metaPush(){if(!key()||!MN.H)return;clearTimeout(metaT);metaT=setTimeout(()=>{api('meta-set',{data:JSON.stringify({H:MN.H,fmt:MN.fmt,at:Date.now()})}).catch(()=>{})},1500)}
@@ -1108,7 +1127,7 @@ async function pull(){if(!key())return 0;const m=(await api('meta-get')).meta;if
       const tb2=MN.tomb[x.d||dateOf(x.t)];if(tb2&&x.t<=tb2.t)continue;const hk=x.k+'|'+x.t;if(have.has(hk)){if(x.v){const l=MN.sc.find(r=>r.k===x.k&&r.t===x.t);if(l&&x.v>(l.v||0)){Object.assign(l,x,{sy:1});add++;MN.dall=1}}continue}have.add(hk);x.sy=1;MN.sc.push(fix(x));add++}}
   if(ch){MN.dall=1;MN.sc.sort((a,b)=>a.t<b.t?-1:a.t>b.t?1:0);const sn=new Set();MN.sc.forEach(r=>{if(r.pop==='dup')return;if(sn.has(r.k)){r.pop='dup';r.fp=r.fp||'ship';delete r.row}else sn.add(r.k)});rebuildSeen();persist();render()}
   return add}
-$('#mnsy').onclick=async()=>{if(!key())return alert('Save the access key first (Step 1 → Cloud save).');try{st('⏳ Syncing…');const a=await pull();await push();metaPush();render();st(`✅ Synced ${new Date().toLocaleTimeString()}${a?' — '+a+' new scans from the other device':''}`)}catch(e){st('❌ '+esc(e.message))}};
+$('#mnsy').onclick=async()=>{if(!key())return alert('Please log in again');try{st('⏳ Syncing…');const a=await pull();await push();metaPush();render();st(`✅ Synced ${new Date().toLocaleTimeString()}${a?' — '+a+' new scans from the other device':''}`)}catch(e){st('❌ '+esc(e.message))}};
 setInterval(()=>{if(!key()||MN.sy||document.hidden||!$('#p9').offsetParent)return;pull().then(a=>{if(a)st('☁ '+a+' new scans received '+new Date().toLocaleTimeString())}).then(()=>push()).catch(()=>{})},15000);
 
 function rematch(){if(!S.d||col('awb')<0||!MN.sc.some(r=>r.pop==='na'))return 0;MN.ix=null;const ix=index();let n=0;
@@ -1356,7 +1375,7 @@ function rtSave(){const c=RT.cur;if(!c)return;const u=rtMe();if(!u)return alert(
   rtReset();rtRender()}
 $('#rt_go').onclick=rtGo;$('#rt_q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();rtGo()}});
 $('#rt_res').onclick=e=>{const tr=e.target.closest('tr[data-gi]');if(tr)rtOpen(RT.pickList[+tr.dataset.gi])};
-$('#rt_user').value=LS.g('mn_user','');$('#rt_user').oninput=()=>{LS.s('mn_user',rtMe());rtRender()};
+$('#rt_user').value=AUTH.name();$('#rt_user').readOnly=true;$('#rt_user').title='Your login name';$('#rt_user').oninput=()=>{LS.s('mn_user',rtMe());rtRender()};
 /* camera */
 $('#rt_cam').onclick=async()=>{if(RT.cam)return rtCamStop();
   if(!('BarcodeDetector' in window)){$('#rt_cm').innerHTML='<span class="er">This browser cannot scan barcodes with the camera (use Chrome on Android, or a scanner, or type the number).</span>';return}
@@ -1369,7 +1388,7 @@ function rtCamStop(){if(!RT.cam)return;clearInterval(RT.cam.iv);RT.cam.st.getTra
 /* storage + cloud sync (api/rto.js) */
 let rtPt=0;function rtPersist(){clearTimeout(rtPt);rtPt=setTimeout(()=>DB.set('rto:data',{list:RT.list,ses:RT.ses,chunks:[...RT.chunks]}).catch(()=>{}),500)}
 async function rtRestore(){try{const v=await DB.get('rto:data');if(v&&!RT.list.length&&!RT.ses.length){RT.list=v.list||[];RT.ses=v.ses||[];RT.chunks=new Set(v.chunks||[]);RT.map=new Map(RT.list.map(e=>[e.id,e]));rtRender()}}catch(e){}}
-async function rapi(op,body){const r=await fetch('/api/rto',{method:'POST',headers:{'Content-Type':'application/json','x-dsr-key':key(),'x-admin-key':ADM(),'x-admin-user':encodeURIComponent(ADU())},body:JSON.stringify({op,...(body||{})})});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j}
+async function rapi(op,body){const r=await fetch('/api/rto',{method:'POST',headers:{'Content-Type':'application/json','x-auth-token':key()},body:JSON.stringify({op,...(body||{})})});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j}
 const rtSt=h=>{const e=$('#rf_st');if(e)e.innerHTML=h};
 function rtPushSoon(){if(!key())return;clearTimeout(RT.pt);RT.pt=setTimeout(()=>rtPush().catch(e=>rtSt('❌ '+esc(e.message))),1500)}
 async function rtPush(){if(!key()||RT.sy)return;RT.sy=true;try{const ue=RT.list.filter(e=>e.sy!==1),us=RT.ses.filter(x=>x.sy!==1),ds=[...new Set(ue.map(e=>e.d).concat(us.map(x=>x.d)))];
@@ -1434,13 +1453,46 @@ rtRestore();setInterval(()=>{if(!document.hidden&&$('#p10').offsetParent){rtFill
 /* ---------- open / init ---------- */
 function autoDsr(){if(S.d||!key()||MN.autoTried)return;MN.autoTried=1;const b=$('#cld');if(b){st('⏳ Loading DSR from cloud…');b.click()}}
 setTimeout(autoDsr,3000);
-$('#mnkey').value=key();
-$('#mnkb').onclick=()=>{const v=$('#mnkey').value.trim();if(!v)return alert('Type the access key first');try{localStorage.setItem('dsr_cloud_key',v)}catch(e){}const k=$('#ck');if(k)k.value=v;
+$('#mnkb').onclick=()=>{
   $('#mnld').textContent='⏳ Loading DSR from cloud…';$('#cld').click();adPull();
   let n=0;const iv=setInterval(()=>{n++;const c=$('#cst');$('#mnld').innerHTML=c?c.innerHTML:'';if(S.d||n>240){clearInterval(iv);if(S.d){fillSel();adPull();mnOpen()}}},700)};
 function mnOpen(){adPull();if(!S.d)setTimeout(()=>{autoDsr();fillSel()},1200);fillSel();adFill();render();if(key()&&!MN.pulled){MN.pulled=1;pull().then(()=>{render();st('☁ Cloud checked')}).catch(e=>st('❌ '+esc(e.message)))}if(!MN.cam)setTimeout(()=>$('#mnin').focus(),50)}
-$('#mn_user').value=LS.g('mn_user','');cfgLoad();adFill();restore().then(()=>{render()});render();
+$('#mn_user').value=AUTH.name();$('#mn_user').readOnly=true;$('#mn_user').title='Your login name';cfgLoad();adFill();restore().then(()=>{render()});render();
 window.addEventListener('beforeunload',()=>{});
+})();
+</script>
+<script>
+/* ---------- apply the role: hide menus, Users & Roles tab ---------- */
+(function(){if(!AUTH.u)return;const esc=AUTH.esc;
+  if(AUTH.u.admin){const nb=document.createElement('button');nb.innerHTML='<span class="n">11</span><span class="t">👥 Users &amp; Roles</span>';nb.dataset.n=11;nb.onclick=()=>{show(11);uxLoad()};$('#nav').append(nb)}
+  let i=0,first=null;$$('#nav button').forEach(b=>{const ok=AUTH.can(+b.dataset.n);b.style.display=ok?'':'none';if(ok){i++;const n=b.querySelector('.n');if(n)n.textContent=i;if(!first)first=b}});
+  if(!AUTH.canDsr())['undo','uod','dl','tsave'].forEach(x=>{const e=$('#'+x);if(e)e.style.display='none'});
+  const nn=$('.navnote');if(nn&&!AUTH.can(1))nn.style.display='none';
+  if(!AUTH.can(1)&&first)first.click();
+  const ap=$('#admtop');if(ap){ap.style.display='';ap.textContent=(AUTH.u.admin?'👑 ':'👤 ')+AUTH.name()}
+  if(!AUTH.u.admin){const bc=$('#p'+11);if(bc)bc.remove()}
+  /* ---- Users & Roles (admin) ---- */
+  const U={menus:[],roles:[],users:[]};
+  window.uxLoad=async function(){const p=$('#p11');if(!p)return;try{const j=await AUTH.api('list');U.menus=j.menus;U.roles=j.roles;U.users=j.users;uxDraw()}catch(e){p.innerHTML='<div class="card"><h3>👥 Users &amp; Roles</h3><div class="mu" style="color:#dc2626">'+esc(e.message)+'</div></div>'}};
+  const roleSel=(id,v)=>'<select id="'+id+'">'+U.roles.map(r=>'<option'+(r.name===v?' selected':'')+'>'+esc(r.name)+'</option>').join('')+'</select>';
+  function uxDraw(){const p=$('#p11');
+    p.innerHTML=`<div class="card"><h3>👥 Users</h3><div class="mu hint">Only you (admin) can create users. Each user sees only the menus of his role. Delete / remove rights stay with the admin.</div>
+    <div class="sc"><table class="mnt"><tr><th>User</th><th>Role</th><th>Status</th><th>Created</th><th>Actions</th></tr>${U.users.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td><select data-ur="${esc(u.name)}">${U.roles.map(r=>`<option${r.name===u.role?' selected':''}>${esc(r.name)}</option>`).join('')}</select></td><td>${u.active?'✅ Active':'⛔ Disabled'}</td><td>${u.created?new Date(u.created).toLocaleDateString():''}${u.by?' · '+esc(u.by):''}</td><td><button class="g" data-ua="tog" data-un="${esc(u.name)}">${u.active?'Disable':'Enable'}</button> <button class="g" data-ua="pw" data-un="${esc(u.name)}">Reset password</button> <button class="g" data-ua="del" data-un="${esc(u.name)}">🗑 Delete</button></td></tr>`).join('')||'<tr><td colspan="5">No users yet. Create the first one below.</td></tr>'}</table></div>
+    <h4 style="margin:14px 0 6px">➕ Create user</h4><div class="row"><label class="fld"><span>User name</span><input type="text" id="nu_n" autocomplete="off" placeholder="e.g. Sita"></label><label class="fld"><span>Password (6+ chars)</span><input id="nu_p" type="text" autocomplete="off"></label><label class="fld"><span>Role</span>${roleSel('nu_r')}</label><button class="big" id="nu_go">Create user</button></div><div id="nu_e" class="mu"></div></div>
+    <div class="card"><h3>🔑 Roles (which menus a role can open)</h3><div class="mu hint">Change the ticks and press Save. The change reaches logged-in users within about 5 minutes (or on their next login).</div>
+    ${U.roles.map(r=>`<div class="card" style="margin:8px 0"><b>${esc(r.name)}</b> <span class="mu">· ${r.users} user(s)</span><div class="row" style="margin-top:6px">${U.menus.map(([k,t])=>`<label class="mu"><input type="checkbox" data-rm="${esc(r.name)}" value="${k}"${r.menus.includes(k)?' checked':''}> ${esc(t)}</label>`).join('')}</div><div class="row"><button class="g" data-rs="${esc(r.name)}">Save</button><button class="g" data-rd="${esc(r.name)}">🗑 Delete role</button></div></div>`).join('')}
+    <h4 style="margin:14px 0 6px">➕ New role</h4><div class="row"><label class="fld"><span>Role name</span><input type="text" id="nr_n" autocomplete="off" placeholder="e.g. Dispatch Team"></label></div><div class="row">${U.menus.map(([k,t])=>`<label class="mu"><input type="checkbox" data-nr value="${k}"> ${esc(t)}</label>`).join('')}</div><div class="row"><button class="big" id="nr_go">Create role</button></div><div id="nr_e" class="mu"></div></div>`;
+    const run=async(f,el)=>{try{await f();await uxLoad()}catch(e){const x=$(el);if(x){x.style.color='#dc2626';x.textContent=e.message}else alert(e.message)}};
+    $('#nu_go').onclick=()=>run(()=>AUTH.api('user-create',{name:$('#nu_n').value,password:$('#nu_p').value,role:$('#nu_r').value}),'#nu_e');
+    $('#nr_go').onclick=()=>run(()=>AUTH.api('role-save',{name:$('#nr_n').value,menus:$$('[data-nr]:checked').map(x=>x.value)}),'#nr_e');
+    p.onchange=e=>{const s=e.target.closest('select[data-ur]');if(s)run(()=>AUTH.api('user-update',{name:s.dataset.ur,role:s.value}))};
+    p.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.ua){const n=b.dataset.un,u=U.users.find(x=>x.name===n);
+        if(b.dataset.ua==='tog')run(()=>AUTH.api('user-update',{name:n,active:!u.active}));
+        else if(b.dataset.ua==='pw'){const pw=prompt('New password for '+n+' (6+ characters):');if(pw)run(()=>AUTH.api('user-update',{name:n,password:pw}))}
+        else if(confirm('Delete user '+n+'? This cannot be undone.'))run(()=>AUTH.api('user-delete',{name:n}))}
+      else if(b.dataset.rs)run(()=>AUTH.api('role-save',{name:b.dataset.rs,menus:$$('[data-rm]').filter(x=>x.dataset.rm===b.dataset.rs&&x.checked).map(x=>x.value)}));
+      else if(b.dataset.rd){if(confirm('Delete role '+b.dataset.rd+'?'))run(()=>AUTH.api('role-delete',{name:b.dataset.rd}))}}}
 })();
 </script>
 </body></html>
