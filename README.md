@@ -162,3 +162,7 @@ One scan opens the whole order (all DSR rows with the same Marketplace Order ID:
 * **Layout:** the pause/complete banner and the scan box stay fixed at the top while the form is open; order info and SKU boxes are side by side; remark + account name in one row; press Enter in a quantity box to Submit. The name box is hidden (the login name is used).
 * **Pause / Resume / Complete:** buttons in the top banner and in the Sessions table. "Start / resume scanning" now resumes the user's last unfinished session even from an earlier day.
 * **User-wise report:** each user sees and downloads only his own entries (day / week / month summary, Excel); the admin sees all users and can download a ZIP with one Excel per user.
+
+## v43
+* RTO report now shows two visible tables: **User-wise report** (each user's totals) and **User + Day** (who scanned how much on which day). The Excel has the same tables. A normal user sees only his own rows; the admin sees everyone.
+* **Edit and delete of an RTO entry are admin-only** (✎ and ✕ appear only for the admin). A user who made a mistake asks the admin.
