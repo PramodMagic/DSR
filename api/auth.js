@@ -22,7 +22,7 @@ module.exports = async (req, res) => {
       let c = null, tok;
       const ea = E.list.find(a => a.name.toLowerCase() === u.toLowerCase());
       if (ea) { if (!A.eq(p, ea.pw)) return bad(); c = { name: ea.name, admin: true, menus: new Set(A.MENU_KEYS) }; tok = A.sign({ u: ea.name, adm: 1, exp: Date.now() + TTL }); }
-      else if (E.shared) { if (!A.eq(p, E.shared)) return bad(); c = { name: u, admin: true, menus: new Set(A.MENU_KEYS) }; tok = A.sign({ u, adm: 1, exp: Date.now() + TTL }); }
+      else if (E.shared && A.eq(p, E.shared)) { c = { name: u, admin: true, menus: new Set(A.MENU_KEYS) }; tok = A.sign({ u, adm: 1, exp: Date.now() + TTL }); }
       else {
         const s = await A.state(true), r = s.users[u.toLowerCase()];
         if (!r || !A.checkPw(p, r.pw)) return bad();
